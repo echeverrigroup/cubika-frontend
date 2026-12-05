@@ -229,7 +229,7 @@ body {
 
 .activity-panel .activity-empty,
 .activity-panel .activity-list {
-    min-height: 180px;
+    min-height: 200px;
     max-height: 480px;
     overflow-y: auto;
 
