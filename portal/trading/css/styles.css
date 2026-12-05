@@ -227,13 +227,13 @@ body {
     margin: 4px 0 0;
 }
 
-.header-activity .activity-empty,
-.header-activity .activity-list {
-    height: 62px;
-    max-height: 62px;
+.activity-panel .activity-empty,
+.activity-panel .activity-list {
+    min-height: 180px;
+    max-height: 420px;
     overflow-y: auto;
 
-    padding: 5px 8px;
+    padding: 10px;
     text-align: left;
 }
 
