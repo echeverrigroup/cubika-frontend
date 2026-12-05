@@ -1,11 +1,15 @@
 import { AnchorManager } from "/portal/trading/js/anchorManager.js";
 import { createChartManager } from "/portal/trading/js/chartManager.js";
 import { createBinanceMarketData } from "/portal/trading/js/binanceMarketData.js";
+
 import {
-        createTrendline,
-        projectTrendline,
-        detectBreakout
-      } from "/portal/trading/js/trendlineEngine.js";
+  createTrendline,
+  projectTrendline,
+  classifyCandleInteraction,
+  detectBreakout
+} from "/portal/trading/js/trendlineEngine.js";
+
+
 
 const $ = selector => document.querySelector(selector);
 const elements = {
@@ -253,11 +257,15 @@ function updateTrendlineProjection() {
 
 
 function updateBreakoutDisplay(state, direction = null, details = "") {
-  const labels = {
-    SIN_RUPTURA: "SIN RUPTURA",
-    RUPTURA_POTENCIAL: "RUPTURA POTENCIAL",
-    RUPTURA_CONFIRMADA: "RUPTURA CONFIRMADA"
-  };
+
+        const labels = {
+          SIN_RUPTURA: "SIN RUPTURA",
+          PROXIMIDAD: "EN PROXIMIDAD",
+          CONTACTO: "CONTACTO CON LÍNEA",
+          RUPTURA_POTENCIAL: "RUPTURA POTENCIAL",
+          RUPTURA_CONFIRMADA: "RUPTURA CONFIRMADA"
+        };
+
 
   elements.breakoutStatus.querySelector("strong").textContent =
     labels[state];
@@ -267,138 +275,280 @@ function updateBreakoutDisplay(state, direction = null, details = "") {
   elements.breakoutDetails.textContent = details;
 }
 
+
 function activateBreakoutDetector() {
+  const intervalSeconds =
+    TIMEFRAME_SECONDS[elements.timeframe.value] || 900;
+
+  const activatedAt = Date.now();
+
+  const eligibleFromCandleTime =
+    (
+      Math.floor(activatedAt / (intervalSeconds * 1000)) + 1
+    ) * intervalSeconds;
+
+  const previousClosedCandle = [...candles]
+    .reverse()
+    .find(candle => candle.isClosed);
+
   breakoutDetector = {
-    activatedAt: Date.now(),
+    activatedAt,
+    eligibleFromCandleTime,
     triggered: false,
+
     potentialCandleTime: null,
     potentialDirection: null,
-    confirmedCandleTime: null
+    confirmedCandleTime: null,
+
+    previousClosedCandle: previousClosedCandle
+      ? {
+          time: previousClosedCandle.time,
+          closeTime: previousClosedCandle.closeTime,
+          close: previousClosedCandle.close
+        }
+      : null,
+
+    interactionState: null
   };
 
   updateBreakoutDisplay(
     "SIN_RUPTURA",
     null,
-    "Detector activo. Esperando una ruptura del umbral configurado."
+    `Detector activo. Línea ${currentLine.direction.toLowerCase()}. Esperando aproximación y ruptura válida.`
   );
 
-  log("Detector de rupturas activado.");
+  log(
+    `Detector activado · Línea ${currentLine.direction.toLowerCase()} · ` +
+    `Primera vela evaluable: ${formatTime(eligibleFromCandleTime)}.`
+  );
 }
+
+
+
 
 function evaluateBreakout(candle) {
   if (!currentLine || !breakoutDetector) return;
   if (breakoutDetector.triggered) return;
 
-  // Solo se evalúan velas cuyo cierre ocurre después
-  // de la activación del setup.
+  // No evaluar velas que ya estaban formándose
+  // cuando se activó el detector.
   if (
-    !Number.isFinite(candle.closeTime) ||
-    candle.closeTime <= breakoutDetector.activatedAt
+    candle.time < breakoutDetector.eligibleFromCandleTime
   ) {
     return;
   }
 
-  const thresholdPct = Number(elements.breakoutThreshold.value);
+  const thresholdPct = Number(
+    elements.breakoutThreshold.value
+  );
+
+  const tolerancePct = Number(
+    elements.contactTolerance.value
+  );
 
   if (
     !Number.isFinite(thresholdPct) ||
     thresholdPct < 0 ||
-    thresholdPct > 10
+    thresholdPct > 10 ||
+    !Number.isFinite(tolerancePct) ||
+    tolerancePct < 0 ||
+    tolerancePct > 10
   ) {
     return;
   }
 
-  // Para velas abiertas se utiliza el instante actual.
-  // Para velas cerradas se utiliza su timestamp de cierre.
   const evaluationTime = candle.isClosed
     ? Math.floor(candle.closeTime / 1000)
     : Math.floor(Date.now() / 1000);
 
   const linePrice = currentLine.priceAt(evaluationTime);
 
+  // 1. Detectar proximidad y contacto.
+  const interaction = classifyCandleInteraction(
+    candle,
+    linePrice,
+    tolerancePct
+  );
+
+  if (
+    interaction.state !== breakoutDetector.interactionState
+  ) {
+    breakoutDetector.interactionState = interaction.state;
+
+    if (interaction.state === "PROXIMIDAD") {
+      log(
+        `Precio en proximidad de la línea · ` +
+        `Distancia: ${interaction.distancePct.toFixed(3)} %.`
+      );
+    }
+
+    if (interaction.state === "CONTACTO") {
+      log(
+        `Contacto con línea ${currentLine.direction.toLowerCase()} · ` +
+        `Precio de línea: ${formatPrice(linePrice)}.`
+      );
+    }
+  }
+
+  // 2. Obtener el último cierre anterior y su precio de línea.
+  const previousCandle =
+    breakoutDetector.previousClosedCandle;
+
+  if (!previousCandle) {
+    if (candle.isClosed) {
+      breakoutDetector.previousClosedCandle = {
+        time: candle.time,
+        closeTime: candle.closeTime,
+        close: candle.close
+      };
+    }
+
+    return;
+  }
+
+  const previousLinePrice = currentLine.priceAt(
+    Math.floor(previousCandle.closeTime / 1000)
+  );
+
+  // 3. Evaluar exclusivamente la ruptura válida
+  // según la dirección geométrica de la línea.
   const result = detectBreakout(
     candle,
     linePrice,
-    thresholdPct
+    thresholdPct,
+    currentLine.direction,
+    previousCandle.close,
+    previousLinePrice
   );
 
-  // VELA ABIERTA: solamente ruptura potencial.
+  // 4. VELA ABIERTA: detectar ruptura potencial.
   if (!candle.isClosed) {
     const direction = result.potentialDirection;
 
-    if (!direction) {
-      breakoutDetector.potentialCandleTime = null;
-      breakoutDetector.potentialDirection = null;
+    if (direction) {
+      const isNewPotential =
+        breakoutDetector.potentialCandleTime !== candle.time ||
+        breakoutDetector.potentialDirection !== direction;
+
+      breakoutDetector.potentialCandleTime = candle.time;
+      breakoutDetector.potentialDirection = direction;
 
       updateBreakoutDisplay(
-        "SIN_RUPTURA",
-        null,
-        "Esperando una ruptura del umbral configurado."
+        "RUPTURA_POTENCIAL",
+        direction,
+        `Ruptura ${direction} de línea ${currentLine.direction.toLowerCase()}. ` +
+        `Umbral superado: ${thresholdPct.toFixed(2)} %. Esperando cierre.`
       );
+
+      if (isNewPotential) {
+        log(
+          `Ruptura potencial ${direction} detectada · ` +
+          `Línea ${currentLine.direction.toLowerCase()}.`
+        );
+      }
 
       return;
     }
 
-    const isNewPotential =
-      breakoutDetector.potentialCandleTime !== candle.time ||
-      breakoutDetector.potentialDirection !== direction;
+    breakoutDetector.potentialCandleTime = null;
+    breakoutDetector.potentialDirection = null;
 
-    breakoutDetector.potentialCandleTime = candle.time;
-    breakoutDetector.potentialDirection = direction;
-
-    updateBreakoutDisplay(
-      "RUPTURA_POTENCIAL",
-      direction,
-      `La vela actual ha atravesado el umbral del ${thresholdPct.toFixed(2)} %. Esperando cierre.`
-    );
-
-    if (isNewPotential) {
-      log(`Ruptura potencial ${direction} detectada.`);
+    if (interaction.state === "CONTACTO") {
+      updateBreakoutDisplay(
+        "CONTACTO",
+        null,
+        `Precio en contacto con la línea. Esperando una ruptura válida.`
+      );
+    } else if (interaction.state === "PROXIMIDAD") {
+      updateBreakoutDisplay(
+        "PROXIMIDAD",
+        null,
+        `Precio a ${interaction.distancePct.toFixed(3)} % de la línea.`
+      );
+    } else {
+      updateBreakoutDisplay(
+        "SIN_RUPTURA",
+        null,
+        "Esperando aproximación o ruptura del umbral válido."
+      );
     }
 
     return;
   }
 
-  // VELA CERRADA: confirmar o descartar.
+  // 5. VELA CERRADA: confirmar o descartar.
   const confirmedDirection = result.confirmedDirection;
 
-  breakoutDetector.potentialCandleTime = null;
-  breakoutDetector.potentialDirection = null;
+  if (confirmedDirection) {
+    if (breakoutDetector.confirmedCandleTime === candle.time) {
+      return;
+    }
 
-  if (!confirmedDirection) {
+    breakoutDetector.confirmedCandleTime = candle.time;
+    breakoutDetector.triggered = true;
+
     updateBreakoutDisplay(
-      "SIN_RUPTURA",
-      null,
-      "La vela cerró sin superar el umbral. Ruptura potencial descartada."
+      "RUPTURA_CONFIRMADA",
+      confirmedDirection,
+      `Cierre confirmado. Señal ${confirmedDirection} generada. No se enviaron órdenes.`
     );
 
-    log("Ruptura potencial descartada tras el cierre de la vela.");
-    return;
+    log(
+      `RUPTURA ${confirmedDirection} CONFIRMADA · ` +
+      `Cierre: ${formatPrice(candle.close)} · ` +
+      `Línea: ${formatPrice(linePrice)} · ` +
+      `Umbral: ${thresholdPct.toFixed(2)} %.`
+    );
+
+    setMessage(
+      `Ruptura ${confirmedDirection} confirmada. Señal registrada; ejecución desactivada.`
+    );
+
+  } else {
+    const hadPotential =
+      breakoutDetector.potentialCandleTime === candle.time ||
+      Boolean(result.potentialDirection);
+
+    if (hadPotential) {
+      log(
+        `Ruptura potencial ${breakoutDetector.potentialDirection || result.potentialDirection} ` +
+        `descartada tras el cierre de la vela.`
+      );
+    }
+
+    breakoutDetector.potentialCandleTime = null;
+    breakoutDetector.potentialDirection = null;
+
+    if (interaction.state === "CONTACTO") {
+      updateBreakoutDisplay(
+        "CONTACTO",
+        null,
+        "La vela cerró sin confirmar la ruptura. Continúa el seguimiento."
+      );
+    } else if (interaction.state === "PROXIMIDAD") {
+      updateBreakoutDisplay(
+        "PROXIMIDAD",
+        null,
+        `La vela cerró a ${interaction.distancePct.toFixed(3)} % de la línea.`
+      );
+    } else {
+      updateBreakoutDisplay(
+        "SIN_RUPTURA",
+        null,
+        "La vela cerró sin superar el umbral. Continúa el seguimiento."
+      );
+    }
   }
 
-  // Evitar duplicar una confirmación.
-  if (breakoutDetector.confirmedCandleTime === candle.time) return;
-
-  breakoutDetector.confirmedCandleTime = candle.time;
-  breakoutDetector.triggered = true;
-
-  updateBreakoutDisplay(
-    "RUPTURA_CONFIRMADA",
-    confirmedDirection,
-    `Cierre confirmado. Señal ${confirmedDirection} generada. No se enviaron órdenes.`
-  );
-
-  log(
-    `RUPTURA ${confirmedDirection} CONFIRMADA · ` +
-    `Cierre: ${formatPrice(candle.close)} · ` +
-    `Línea: ${formatPrice(linePrice)} · ` +
-    `Umbral: ${thresholdPct.toFixed(2)} %.`
-  );
-
-  setMessage(
-    `Ruptura ${confirmedDirection} confirmada. Señal registrada; ejecución desactivada.`
-  );
+  // Actualizar la referencia para evaluar el próximo cruce.
+  breakoutDetector.previousClosedCandle = {
+    time: candle.time,
+    closeTime: candle.closeTime,
+    close: candle.close
+  };
 }
+
+
 
 
 function onSnapshot(nextCandles, preserveRange = false) {
