@@ -54,13 +54,8 @@ export function createTrendline(anchorOne, anchorTwo) {
 }
 
 /**
- * Genera puntos intermedios para que Lightweight Charts
- * represente correctamente los intervalos futuros.
- *
- * lastCandleTime: timestamp de la última vela disponible.
- * stepSeconds: duración del timeframe en segundos.
+ * Genera puntos intermedios para la proyección de la línea.
  */
-
 export function projectTrendline(
   line,
   endTime,
@@ -88,7 +83,6 @@ export function projectTrendline(
     }
   ];
 
-  // Generar un punto por cada intervalo futuro.
   let time = Math.max(
     lastCandleTime,
     line.anchorTwo.time
@@ -103,7 +97,6 @@ export function projectTrendline(
     time += stepSeconds;
   }
 
-  // Incorporar el extremo exacto de la proyección.
   if (endTime > lastCandleTime) {
     points.push({
       time: endTime,
@@ -114,13 +107,16 @@ export function projectTrendline(
   return points;
 }
 
-/** Distancia porcentual entre el rango High-Low y la línea. */
-
+/**
+ * Distancia porcentual entre el rango High-Low y la línea.
+ */
 export function distanceFromCandleRangePct(candle, linePrice) {
   if (
     !candle ||
     !Number.isFinite(linePrice) ||
-    linePrice <= 0
+    linePrice <= 0 ||
+    !Number.isFinite(candle.high) ||
+    !Number.isFinite(candle.low)
   ) {
     return Infinity;
   }
@@ -136,9 +132,11 @@ export function distanceFromCandleRangePct(candle, linePrice) {
   return (distance / linePrice) * 100;
 }
 
+/**
+ * Comprueba si una vela está dentro de la tolerancia de contacto.
+ */
 export function isCandleContact(candle, linePrice, tolerancePct) {
   if (
-    !candle ||
     !Number.isFinite(tolerancePct) ||
     tolerancePct < 0
   ) {
@@ -150,7 +148,56 @@ export function isCandleContact(candle, linePrice, tolerancePct) {
   );
 }
 
+/**
+ * Clasifica la interacción de una vela con la línea:
+ * CONTACTO: el rango High-Low atraviesa o alcanza la línea.
+ * PROXIMIDAD: no toca la línea, pero está dentro de la tolerancia.
+ * null: está fuera de la tolerancia.
+ */
+export function classifyCandleInteraction(
+  candle,
+  linePrice,
+  tolerancePct
+) {
+  const distancePct = distanceFromCandleRangePct(
+    candle,
+    linePrice
+  );
 
+  if (
+    !Number.isFinite(tolerancePct) ||
+    tolerancePct < 0 ||
+    !Number.isFinite(distancePct)
+  ) {
+    return {
+      state: null,
+      distancePct
+    };
+  }
+
+  const contact =
+    candle.low <= linePrice &&
+    candle.high >= linePrice;
+
+  if (contact) {
+    return {
+      state: "CONTACTO",
+      distancePct: 0
+    };
+  }
+
+  if (distancePct <= tolerancePct) {
+    return {
+      state: "PROXIMIDAD",
+      distancePct
+    };
+  }
+
+  return {
+    state: null,
+    distancePct
+  };
+}
 
 /**
  * Calcula los límites superior e inferior de ruptura.
@@ -177,50 +224,99 @@ export function calculateBreakoutLevels(linePrice, thresholdPct) {
 }
 
 /**
- * Evalúa una vela respecto a la línea y su umbral.
+ * Detecta únicamente rupturas válidas según la dirección geométrica.
  *
- * La mecha detecta una ruptura potencial.
- * El cierre confirma o descarta la ruptura.
+ * Línea BAJISTA:
+ *   Ruptura válida hacia arriba = LONG.
+ *
+ * Línea ALCISTA:
+ *   Ruptura válida hacia abajo = SHORT.
+ *
+ * También exige que el cierre anterior estuviera en el lado
+ * esperado de la línea. Así no confunde una posición existente
+ * con un cruce nuevo.
  */
-export function detectBreakout(candle, linePrice, thresholdPct) {
+export function detectBreakout(
+  candle,
+  linePrice,
+  thresholdPct,
+  lineDirection,
+  previousClose,
+  previousLinePrice
+) {
+  const emptyResult = {
+    potentialDirection: null,
+    confirmedDirection: null,
+    levels: null
+  };
+
   if (
     !candle ||
     !Number.isFinite(candle.high) ||
     !Number.isFinite(candle.low) ||
-    !Number.isFinite(candle.close)
+    !Number.isFinite(candle.close) ||
+    !Number.isFinite(previousClose) ||
+    !Number.isFinite(linePrice) ||
+    !Number.isFinite(previousLinePrice)
   ) {
+    return emptyResult;
+  }
+
+  const levels = calculateBreakoutLevels(
+    linePrice,
+    thresholdPct
+  );
+
+  const previousLevels = calculateBreakoutLevels(
+    previousLinePrice,
+    thresholdPct
+  );
+
+  let direction = null;
+  let crossedFromExpectedSide = false;
+  let potential = false;
+  let confirmed = false;
+
+  if (lineDirection === "BAJISTA") {
+    direction = "LONG";
+
+    crossedFromExpectedSide =
+      previousClose <= previousLevels.upper;
+
+    potential =
+      crossedFromExpectedSide &&
+      candle.high >= levels.upper;
+
+    confirmed =
+      crossedFromExpectedSide &&
+      candle.close >= levels.upper;
+
+  } else if (lineDirection === "ALCISTA") {
+    direction = "SHORT";
+
+    crossedFromExpectedSide =
+      previousClose >= previousLevels.lower;
+
+    potential =
+      crossedFromExpectedSide &&
+      candle.low <= levels.lower;
+
+    confirmed =
+      crossedFromExpectedSide &&
+      candle.close <= levels.lower;
+  }
+
+  // Las líneas horizontales no generan señales automáticas.
+  if (!direction) {
     return {
-      potentialDirection: null,
-      confirmedDirection: null
+      ...emptyResult,
+      levels
     };
   }
 
-  const levels = calculateBreakoutLevels(linePrice, thresholdPct);
-
-  const potentialShort = candle.low <= levels.lower;
-  const potentialLong = candle.high >= levels.upper;
-
-  let potentialDirection = null;
-
-  if (potentialShort && potentialLong) {
-    potentialDirection = "AMBIGUA";
-  } else if (potentialShort) {
-    potentialDirection = "SHORT";
-  } else if (potentialLong) {
-    potentialDirection = "LONG";
-  }
-
-  let confirmedDirection = null;
-
-  if (candle.close <= levels.lower) {
-    confirmedDirection = "SHORT";
-  } else if (candle.close >= levels.upper) {
-    confirmedDirection = "LONG";
-  }
-
   return {
-    potentialDirection,
-    confirmedDirection,
+    potentialDirection: potential ? direction : null,
+    confirmedDirection: confirmed ? direction : null,
     levels
   };
 }
