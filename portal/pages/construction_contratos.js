@@ -3175,17 +3175,35 @@ async function abrirFormularioAnexo(contrato, plantilla) {
         .replaceAll("'", "&#039;");
 
     const camposHtml = [];
+    
 
     if (esTraslado) {
         camposHtml.push(`
             <div class="form-group">
+                <label for="anexoConstructora">Nueva constructora</label>
+                <select
+                    id="anexoConstructora"
+                    class="cubika-input"
+                    required
+                >
+                    <option value="">Cargando constructoras...</option>
+                </select>
+            </div>
+    
+            <div class="form-group">
                 <label for="anexoObra">Nueva obra</label>
-                <select id="anexoObra" class="cubika-input" required>
-                    <option value="">Cargando obras...</option>
+                <select
+                    id="anexoObra"
+                    class="cubika-input"
+                    required
+                    disabled
+                >
+                    <option value="">Primero selecciona una constructora</option>
                 </select>
             </div>
         `);
     }
+    
 
     if (esCambioCargo) {
         camposHtml.push(`
@@ -3464,51 +3482,151 @@ async function abrirFormularioAnexo(contrato, plantilla) {
     // CARGAR OPCIONES DE LOS CAMPOS
     // =====================================================
 
-    if (esTraslado) {
+    
+if (esTraslado) {
 
-        const selectObra = overlay.querySelector("#anexoObra");
+    const selectConstructora = overlay.querySelector(
+        "#anexoConstructora"
+    );
 
-        try {
+    const selectObra = overlay.querySelector(
+        "#anexoObra"
+    );
 
-            const obras = await obrasService.getAll();
+    let obrasActivas = [];
 
-            const obrasActivas = (obras ?? []).filter(obra =>
-                String(obra.estado ?? "").trim().toLowerCase() === "activa"
-            );
+    // Cargar constructoras activas.
+    try {
 
-            selectObra.innerHTML =
-                '<option value="">Selecciona una obra</option>';
+        const constructoras = await constructorasService.getAll();
 
-            obrasActivas.forEach(obra => {
+        const constructorasActivas = (constructoras ?? []).filter(
+            constructora =>
+                String(constructora.estado ?? "")
+                    .trim()
+                    .toLowerCase() === "activo"
+        );
 
-                const option = document.createElement("option");
+        selectConstructora.innerHTML =
+            '<option value="">Selecciona una constructora</option>';
 
-                option.value = obra.id;
+        constructorasActivas.forEach(constructora => {
 
-                option.textContent = [
-                    obra.nombre,
-                    obra.constructora?.nombre,
-                    obra.comuna?.nombre
-                ].filter(Boolean).join(" — ");
+            const option = document.createElement("option");
 
-                selectObra.appendChild(option);
+            option.value = constructora.id;
+            option.textContent = constructora.nombre;
 
-            });
+            selectConstructora.appendChild(option);
 
-            if (!obrasActivas.length) {
-                selectObra.innerHTML =
-                    '<option value="">No hay obras activas disponibles</option>';
-            }
+        });
 
-        } catch (error) {
+        if (!constructorasActivas.length) {
 
-            console.error("Error al cargar obras:", error);
-
-            selectObra.innerHTML =
-                '<option value="">Error al cargar las obras</option>';
+            selectConstructora.innerHTML =
+                '<option value="">No hay constructoras activas disponibles</option>';
 
         }
+
+    } catch (error) {
+
+        console.error("Error al cargar constructoras:", error);
+
+        selectConstructora.innerHTML =
+            '<option value="">Error al cargar las constructoras</option>';
+
     }
+
+
+    // Cargar las obras correspondientes a una constructora.
+    const cargarObrasPorConstructora = constructoraId => {
+
+        selectObra.innerHTML = "";
+
+        selectObra.disabled = true;
+
+        if (!constructoraId) {
+
+            selectObra.innerHTML =
+                '<option value="">Primero selecciona una constructora</option>';
+
+            return;
+
+        }
+
+        const obrasFiltradas = obrasActivas.filter(obra =>
+            String(obra.constructora_id) === String(constructoraId)
+        );
+
+        if (!obrasFiltradas.length) {
+
+            selectObra.innerHTML =
+                '<option value="">No hay obras activas para esta constructora</option>';
+
+            return;
+
+        }
+
+        selectObra.innerHTML =
+            '<option value="">Selecciona una obra</option>';
+
+        obrasFiltradas.forEach(obra => {
+
+            const option = document.createElement("option");
+
+            option.value = obra.id;
+
+            option.textContent = [
+                obra.nombre,
+                obra.comuna?.nombre
+            ].filter(Boolean).join(" — ");
+
+            selectObra.appendChild(option);
+
+        });
+
+        selectObra.disabled = false;
+
+    };
+
+
+    // Cargar catálogo de obras.
+    try {
+
+        const obras = await obrasService.getAll();
+
+        obrasActivas = (obras ?? []).filter(obra =>
+            String(obra.estado ?? "")
+                .trim()
+                .toLowerCase() === "activa"
+        );
+
+        // Inicialmente no se puede seleccionar una obra.
+        selectObra.innerHTML =
+            '<option value="">Primero selecciona una constructora</option>';
+
+        selectObra.disabled = true;
+
+    } catch (error) {
+
+        console.error("Error al cargar obras:", error);
+
+        selectObra.innerHTML =
+            '<option value="">Error al cargar las obras</option>';
+
+        selectObra.disabled = true;
+
+    }
+
+
+    // Al cambiar de constructora, actualizar las obras.
+    selectConstructora.addEventListener("change", () => {
+
+        cargarObrasPorConstructora(selectConstructora.value);
+
+    });
+
+}
 
 
     if (esCambioCargo) {
@@ -3910,6 +4028,54 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                 ? await cargosService.getById(cargoNuevoId)
                 : null;
 
+
+            // -------------------------------------------------
+            // Recuperar constructoras de los tres contextos
+            // -------------------------------------------------
+            
+            const constructoraIds = [
+                obraOriginal?.constructora_id,
+                obraAnterior?.constructora_id,
+                obraNueva?.constructora_id
+            ].filter(Boolean);
+            
+            const constructoraIdsUnicos = [
+                ...new Set(constructoraIds.map(id => String(id)))
+            ];
+            
+            const constructorasRecuperadas = await Promise.all(
+                constructoraIdsUnicos.map(id =>
+                    constructorasService.getById(id)
+                )
+            );
+            
+            const constructorasPorId = new Map(
+                constructorasRecuperadas
+                    .filter(Boolean)
+                    .map(constructora => [
+                        String(constructora.id),
+                        constructora
+                    ])
+            );
+            
+            const obtenerConstructoraDeObra = obra =>
+                obra?.constructora_id
+                    ? constructorasPorId.get(
+                        String(obra.constructora_id)
+                    ) ?? null
+                    : null;
+            
+            const constructoraOriginal =
+                obtenerConstructoraDeObra(obraOriginal);
+            
+            const constructoraAnterior =
+                obtenerConstructoraDeObra(obraAnterior);
+            
+            const constructoraNueva =
+                obtenerConstructoraDeObra(obraNueva);
+
+            
+
             const jornadaOriginal = contrato.jornada_id
                 ? await globalService.getTipoJornadaById(contrato.jornada_id)
                 : null;
@@ -3982,11 +4148,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                 );
             }
 
-            const constructora = obraNueva?.constructora_id
-                ? await constructorasService.getById(
-                    obraNueva.constructora_id
-                )
-                : null;
+            const constructora = constructoraNueva;
 
 
             // -------------------------------------------------
@@ -4046,6 +4208,11 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                         nombre: obraOriginal?.nombre ?? ""
                     },
 
+                    constructora: {
+                        id: constructoraOriginal?.id ?? null,
+                        nombre: constructoraOriginal?.nombre ?? ""
+                    },
+
                     cargo: {
                         id: contrato.cargo_id,
                         nombre: cargoOriginal?.nombre ?? ""
@@ -4069,6 +4236,11 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                         nombre: obraAnterior?.nombre ?? ""
                     },
 
+                    constructora: {
+                        id: constructoraAnterior?.id ?? null,
+                        nombre: constructoraAnterior?.nombre ?? ""
+                    },
+
                     cargo: {
                         id: condicionesAnteriores.cargo_id,
                         nombre: cargoAnterior?.nombre ?? ""
@@ -4090,6 +4262,11 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                     obra: {
                         id: obraNuevaId,
                         nombre: obraNueva?.nombre ?? ""
+                    },
+
+                    constructora: {
+                        id: constructoraNueva?.id ?? null,
+                        nombre: constructoraNueva?.nombre ?? ""
                     },
 
                     cargo: {
