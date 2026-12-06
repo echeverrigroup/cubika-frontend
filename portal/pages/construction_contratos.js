@@ -3203,6 +3203,46 @@ async function abrirFormularioAnexo(contrato, plantilla) {
             </div>
         `);
     }
+
+    if (esTraslado) {
+    camposHtml.push(`
+        <div class="form-group" style="grid-column: 1 / -1;">
+
+            <label
+                style="
+                    display:flex;
+                    align-items:center;
+                    gap:9px;
+                    cursor:pointer;
+                "
+            >
+                <input
+                    type="checkbox"
+                    id="anexoIncluirTerminoObra"
+                >
+                Incluir Término de Obra
+            </label>
+
+            <div
+                id="anexoCausalTerminoObraContenedor"
+                hidden
+                style="margin-top:12px;"
+            >
+                <label for="anexoCausalTerminoObra">
+                    Causal de término de asignación
+                </label>
+
+                <textarea
+                    id="anexoCausalTerminoObra"
+                    class="cubika-input"
+                    rows="3"
+                    placeholder="Ej.: Término de Grano Fino – Torre 5"
+                ></textarea>
+            </div>
+
+        </div>
+    `);
+}
     
 
     if (esCambioCargo) {
@@ -3424,6 +3464,34 @@ async function abrirFormularioAnexo(contrato, plantilla) {
 
     document.body.appendChild(overlay);
 
+    // Control opcional de término de asignación a obra.
+    if (esTraslado) {
+    
+        const checkboxTerminoObra = overlay.querySelector(
+            "#anexoIncluirTerminoObra"
+        );
+    
+        const contenedorCausal = overlay.querySelector(
+            "#anexoCausalTerminoObraContenedor"
+        );
+    
+        const campoCausal = overlay.querySelector(
+            "#anexoCausalTerminoObra"
+        );
+    
+        checkboxTerminoObra.addEventListener("change", () => {
+    
+            contenedorCausal.hidden = !checkboxTerminoObra.checked;
+    
+            if (!checkboxTerminoObra.checked) {
+                campoCausal.value = "";
+            }
+    
+        });
+    
+    }
+
+    
     const botonGenerar = overlay.querySelector(
         "#continuarFormularioAnexo"
     );
@@ -3723,6 +3791,14 @@ if (esTraslado) {
             "#anexoObservaciones"
         )?.value.trim() ?? "";
 
+        const incluirTerminoObra = esTraslado
+            ? overlay.querySelector("#anexoIncluirTerminoObra")?.checked ?? false
+            : false;
+        
+        const causalTerminoAsignacion = incluirTerminoObra
+            ? overlay.querySelector("#anexoCausalTerminoObra")?.value.trim() ?? ""
+            : "";
+
         const obraId = esTraslado
             ? overlay.querySelector("#anexoObra")?.value
             : null;
@@ -3755,6 +3831,11 @@ if (esTraslado) {
 
         if (esTraslado && !obraId) {
             alert("Debes seleccionar la nueva obra.");
+            return;
+        }
+
+        if (incluirTerminoObra && !causalTerminoAsignacion) {
+            alert("Debes ingresar la causal de término de asignación.");
             return;
         }
 
@@ -4315,6 +4396,15 @@ if (esTraslado) {
             };
 
             const variables = construirVariables(datosDocumento);
+            
+
+            // Causal opcional de término de asignación a obra.
+            // Es información exclusiva del anexo de traslado.
+            variables.CAUSAL_TERMINO_ASIGNACION =
+                incluirTerminoObra
+                    ? causalTerminoAsignacion
+                    : "";
+            
 
             variables.NUMERO_CONTRATO =
                 contrato.numero_contrato ?? "";
@@ -4322,11 +4412,15 @@ if (esTraslado) {
             variables._evolucion_contractual = {
 
                 tipo_anexo: tipoAnexo,
-
+            
                 fecha_vigencia: fechaVigencia,
-
-                modificaciones
-
+            
+                modificaciones,
+            
+                incluir_termino_obra: incluirTerminoObra,
+            
+                causal_termino_asignacion: causalTerminoAsignacion
+            
             };
 
 
