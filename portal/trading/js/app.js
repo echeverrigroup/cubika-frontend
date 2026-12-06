@@ -40,7 +40,7 @@ const elements = {
 };
 
 
-const TRENDLINE_PROJECTION_CANDLES = 20;
+const TRENDLINE_PROJECTION_CANDLES = 40;
 
 
 let candles = [];
