@@ -126,6 +126,26 @@ export const DOCUMENT_VARIABLE_CONTEXT_MAP = {
 
 
     // =========================================
+    // CONSTRUCTORA
+    // =========================================
+
+    CONSTRUCTORA_ORIGINAL: {
+        contexto: "original",
+        ruta: "constructora.nombre"
+    },
+    
+    CONSTRUCTORA_ANTERIOR: {
+        contexto: "anterior",
+        ruta: "constructora.nombre"
+    },
+    
+    CONSTRUCTORA_NUEVA: {
+        contexto: "nuevo",
+        ruta: "constructora.nombre"
+    },
+
+
+    // =========================================
     // CARGO
     // =========================================
 
