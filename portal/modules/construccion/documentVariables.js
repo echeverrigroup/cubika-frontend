@@ -73,6 +73,8 @@ export const DOCUMENT_VARIABLES = {
         "OBRA_ORIGINAL",
         "OBRA_ANTERIOR",
         "OBRA_NUEVA"
+
+        "CAUSAL_TERMINO_ASIGNACION",
     ],
 
     CARGO: [
@@ -291,6 +293,19 @@ definirVariables(["CONSTRUCTORA_NUEVA"], {
     documentos: ["ANEXO"],
     modalidades: ["TRASLADO"],
     descripcion: "Constructora correspondiente a la nueva obra establecida mediante el anexo"
+});
+
+
+// CAUSAL DE TÉRMINO DE ASIGNACIÓN A OBRA.
+// Variable exclusiva de anexos de modalidad TRASLADO.
+
+definirVariables(["CAUSAL_TERMINO_ASIGNACION"], {
+    categoria: "CONTRATO",
+    contexto: "CURRENT",
+    documentos: ["ANEXO"],
+    modalidades: ["TRASLADO"],
+    formato: "texto",
+    descripcion: "Motivo del término de la asignación del trabajador a la obra anterior"
 });
 
 
