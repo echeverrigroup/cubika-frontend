@@ -1,12 +1,12 @@
+
 import chromium from "@sparticuz/chromium";
 import puppeteer from "puppeteer-core";
 
 const ALLOWED_ORIGIN = "https://cubika.cl";
 
-
-
 export default async function handler(req, res) {
 
+    // Configuración CORS
     res.setHeader(
         "Access-Control-Allow-Origin",
         ALLOWED_ORIGIN
@@ -19,9 +19,10 @@ export default async function handler(req, res) {
 
     res.setHeader(
         "Access-Control-Allow-Headers",
-        "Content-Type"
+        "Content-Type, Authorization"
     );
 
+    // Responder al preflight del navegador
     if (req.method === "OPTIONS") {
         return res.status(204).end();
     }
@@ -29,6 +30,7 @@ export default async function handler(req, res) {
     let browser;
 
     try {
+
         if (req.method !== "POST") {
             return res.status(405).json({
                 error: "Método no permitido. Usa POST."
@@ -38,8 +40,7 @@ export default async function handler(req, res) {
         const {
             html,
             nombreArchivo = "Documento Cubika"
-        } = req.body || {};}
-    
+        } = req.body || {};
 
         if (!html || typeof html !== "string") {
             return res.status(400).json({
@@ -60,30 +61,37 @@ export default async function handler(req, res) {
             waitUntil: "networkidle0",
         });
 
-
-            await page.evaluate((titulo) => {
-                document.title = titulo;
-            }, nombreArchivo.replace(/\.pdf$/i, ""));
+        await page.evaluate((titulo) => {
+            document.title = titulo;
+        }, (
+            typeof nombreArchivo === "string"
+                ? nombreArchivo
+                : "Documento Cubika"
+        ).replace(/\.pdf$/i, ""));
 
         await page.evaluate(async () => {
+
             if (document.fonts?.ready) {
                 await document.fonts.ready;
             }
-        
+
             const imagenes = Array.from(document.images);
-        
+
             await Promise.all(
                 imagenes.map((imagen) => {
+
                     if (imagen.complete) {
                         return imagen.decode?.().catch(() => {});
                     }
-        
+
                     return new Promise((resolve) => {
                         imagen.onload = resolve;
                         imagen.onerror = resolve;
                     });
+
                 })
             );
+
         });
 
         const pdf = await page.pdf({
@@ -98,15 +106,18 @@ export default async function handler(req, res) {
         });
 
         res.setHeader("Content-Type", "application/pdf");
+
         res.setHeader(
             "Content-Disposition",
             "inline; filename=cubika-dynamic.pdf"
         );
+
         res.setHeader("Content-Length", pdf.length);
 
         return res.end(pdf);
 
     } catch (error) {
+
         console.error("Error generando PDF:", error);
 
         return res.status(500).json({
@@ -115,8 +126,10 @@ export default async function handler(req, res) {
         });
 
     } finally {
+
         if (browser) {
             await browser.close();
         }
+
     }
 }
