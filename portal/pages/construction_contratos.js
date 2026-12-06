@@ -3964,6 +3964,13 @@ async function abrirFormularioAnexo(contrato, plantilla) {
 
                 empresasService.getById(contrato.empresa_id),
 
+                console.log("DATOS EMPRESA PARA ANEXO:", empresa);
+
+                console.log(
+                    "REPRESENTANTE LEGAL:",
+                    empresa?.representante_legal
+                );
+
                 workersService.getByIdForDocument(
                     contrato.worker_id
                 ),
