@@ -2,17 +2,72 @@
 /**
  * Servicio de evolución contractual.
  *
- * Reconstruye las condiciones contractuales vigentes
- * a partir del contrato original y sus anexos.
+ * Reconstruye las condiciones contractuales a partir
+ * del contrato original y sus anexos.
  *
  * No modifica registros ni realiza operaciones en Supabase.
  */
 
+const CAMPOS_EVOLUTIVOS = [
+    "obra_id",
+    "cargo_id",
+    "sueldo",
+    "jornada_id",
+    "distribucion_horaria",
+    "fecha_termino"
+];
+
+
+function esFechaValida(fecha) {
+
+    if (
+        typeof fecha !== "string" ||
+        !/^\d{4}-\d{2}-\d{2}$/.test(fecha)
+    ) {
+        return false;
+    }
+
+    const [anio, mes, dia] = fecha.split("-").map(Number);
+
+    const fechaDate = new Date(anio, mes - 1, dia);
+
+    return (
+        fechaDate.getFullYear() === anio &&
+        fechaDate.getMonth() === mes - 1 &&
+        fechaDate.getDate() === dia
+    );
+}
+
+
+function obtenerCondicionesIniciales(contrato) {
+
+    return {
+
+        obra_id: contrato.obra_id ?? null,
+
+        cargo_id: contrato.cargo_id ?? null,
+
+        sueldo: contrato.sueldo != null
+            ? Number(contrato.sueldo)
+            : null,
+
+        jornada_id: contrato.jornada_id ?? null,
+
+        distribucion_horaria:
+            contrato.distribucion_horaria ?? null,
+
+        fecha_inicio: contrato.fecha_inicio ?? null,
+
+        fecha_termino: contrato.fecha_termino ?? null
+
+    };
+}
+
+
 export const evolucionContractualService = {
 
     /**
-     * Obtiene la fecha local en formato YYYY-MM-DD.
-     * Evita desfases derivados de convertir fechas a UTC.
+     * Fecha local YYYY-MM-DD.
      */
     obtenerFechaLocal() {
 
@@ -27,19 +82,57 @@ export const evolucionContractualService = {
 
 
     /**
-     * Calcula las condiciones contractuales vigentes
-     * para una fecha determinada.
-     *
-     * @param {Object} contrato Contrato original.
-     * @param {Array} anexos Anexos asociados al contrato.
-     * @param {string} fechaConsulta Fecha YYYY-MM-DD.
-     *
-     * @returns {Object} Condiciones contractuales calculadas.
+     * Condiciones vigentes hasta la fecha indicada,
+     * incluyendo los anexos con esa misma fecha.
      */
     calcularCondicionesVigentes(
         contrato,
         anexos = [],
         fechaConsulta = this.obtenerFechaLocal()
+    ) {
+
+        return this._calcularCondiciones(
+            contrato,
+            anexos,
+            fechaConsulta,
+            true
+        );
+    },
+
+
+    /**
+     * Condiciones inmediatamente anteriores a la fecha indicada.
+     *
+     * Excluye los anexos cuya fecha de vigencia sea igual
+     * o posterior a la fecha consultada.
+     */
+    calcularCondicionesAnteriores(
+        contrato,
+        anexos = [],
+        fechaConsulta
+    ) {
+
+        return this._calcularCondiciones(
+            contrato,
+            anexos,
+            fechaConsulta,
+            false
+        );
+    },
+
+
+    /**
+     * Reconstrucción centralizada del historial contractual.
+     *
+     * incluirFecha:
+     * true  = fecha <= consulta
+     * false = fecha < consulta
+     */
+    _calcularCondiciones(
+        contrato,
+        anexos,
+        fechaConsulta,
+        incluirFecha
     ) {
 
         if (!contrato?.id) {
@@ -54,36 +147,20 @@ export const evolucionContractualService = {
             );
         }
 
-        if (!/^\d{4}-\d{2}-\d{2}$/.test(fechaConsulta)) {
+        if (!esFechaValida(fechaConsulta)) {
             throw new Error(
-                "La fecha de consulta debe tener formato YYYY-MM-DD."
+                "La fecha de consulta debe ser una fecha válida en formato YYYY-MM-DD."
             );
         }
 
 
-        // 1. Inicializar con las condiciones del contrato original.
+        // 1. Estado inicial: contrato madre.
 
-        const condiciones = {
-
-            obra_id: contrato.obra_id ?? null,
-            cargo_id: contrato.cargo_id ?? null,
-
-            sueldo: contrato.sueldo != null
-                ? Number(contrato.sueldo)
-                : null,
-
-            jornada_id: contrato.jornada_id ?? null,
-
-            distribucion_horaria:
-                contrato.distribucion_horaria ?? null,
-
-            fecha_inicio: contrato.fecha_inicio ?? null,
-            fecha_termino: contrato.fecha_termino ?? null
-
-        };
+        const condiciones =
+            obtenerCondicionesIniciales(contrato);
 
 
-        // 2. Identificar exclusivamente los anexos de este contrato.
+        // 2. Identificar anexos pertenecientes al contrato madre.
 
         const anexosValidos = anexos.filter(anexo => {
 
@@ -95,7 +172,7 @@ export const evolucionContractualService = {
         });
 
 
-        // 3. Extraer las modificaciones contractuales registradas.
+        // 3. Extraer las modificaciones contractuales.
 
         const modificaciones = anexosValidos
             .map(anexo => {
@@ -125,195 +202,286 @@ export const evolucionContractualService = {
             .filter(Boolean);
 
 
-        // 4. Considerar únicamente modificaciones vigentes
-        //    hasta la fecha consultada.
+        // 4. Validar fechas y seleccionar anexos aplicables.
 
         const modificacionesVigentes = modificaciones
             .filter(modificacion => {
 
                 const fecha = modificacion.fecha_vigencia;
 
-                if (!/^\d{4}-\d{2}-\d{2}$/.test(fecha)) {
+                const numeroDocumento =
+                    modificacion.numero_documento ??
+                    modificacion.anexo_id;
+
+                if (!esFechaValida(fecha)) {
                     throw new Error(
-                        `El anexo ${modificacion.numero_documento ?? modificacion.anexo_id} tiene una fecha de vigencia inválida.`
+                        `El anexo ${numeroDocumento} tiene una fecha de vigencia inválida.`
                     );
                 }
 
-                return fecha <= fechaConsulta;
+                return incluirFecha
+                    ? fecha <= fechaConsulta
+                    : fecha < fechaConsulta;
 
             })
             .sort((a, b) => {
 
-                return a.fecha_vigencia.localeCompare(
-                    b.fecha_vigencia
+                return (
+                    a.fecha_vigencia.localeCompare(b.fecha_vigencia) ||
+                    String(a.anexo_id).localeCompare(String(b.anexo_id))
                 );
 
             });
 
 
-       // 5. Detectar modificaciones del mismo campo
+        // 5. Detectar dos modificaciones del mismo campo
         //    con idéntica fecha de vigencia.
-        
-        const fechasSueldo = new Set();
-        const fechasObra = new Set();
-        const fechasCargo = new Set();
-        
+
+        const fechasPorCampo = new Map();
+
         for (const modificacion of modificacionesVigentes) {
-        
-            const cambios = modificacion.modificaciones;
-            const fecha = modificacion.fecha_vigencia;
-        
-            // Detectar cambios de sueldo duplicados.
-            if (cambios.sueldo) {
-        
-                if (fechasSueldo.has(fecha)) {
-                    throw new Error(
-                        `Existe más de un cambio de sueldo con fecha de vigencia ${fecha}. Revisa el historial contractual.`
-                    );
+
+            const cambios = modificacion.modificaciones ?? {};
+
+            for (const campo of CAMPOS_EVOLUTIVOS) {
+
+                if (
+                    !Object.prototype.hasOwnProperty.call(
+                        cambios,
+                        campo
+                    )
+                ) {
+                    continue;
                 }
-        
-                fechasSueldo.add(fecha);
-            }
-        
-            // Detectar traslados duplicados.
-            if (cambios.obra_id) {
-        
-                if (fechasObra.has(fecha)) {
-                    throw new Error(
-                        `Existe más de un traslado con fecha de vigencia ${fecha}. Revisa el historial contractual.`
-                    );
+
+                const fecha = modificacion.fecha_vigencia;
+
+                if (!fechasPorCampo.has(campo)) {
+                    fechasPorCampo.set(campo, new Set());
                 }
-        
-                fechasObra.add(fecha);
+
+                const fechas = fechasPorCampo.get(campo);
+
+                if (fechas.has(fecha)) {
+
+                    throw new Error(
+                        `Existe más de una modificación de ${campo} con fecha de vigencia ${fecha}. Revisa el historial contractual.`
+                    );
+
+                }
+
+                fechas.add(fecha);
+
             }
 
-            // Detectar cambios de cargo duplicados.
-                if (cambios.cargo_id) {
-                
-                    if (fechasCargo.has(fecha)) {
+        }
+
+
+        // 6. Aplicar modificaciones cronológicamente.
+        //    Cada cambio debe coincidir con el estado anterior.
+
+        for (const modificacion of modificacionesVigentes) {
+
+            const cambios = modificacion.modificaciones ?? {};
+
+            const numeroDocumento =
+                modificacion.numero_documento ??
+                modificacion.anexo_id;
+
+
+            for (const campo of CAMPOS_EVOLUTIVOS) {
+
+                if (
+                    !Object.prototype.hasOwnProperty.call(
+                        cambios,
+                        campo
+                    )
+                ) {
+                    continue;
+                }
+
+                const cambio = cambios[campo];
+
+                if (
+                    !cambio ||
+                    typeof cambio !== "object" ||
+                    !Object.prototype.hasOwnProperty.call(cambio, "anterior") ||
+                    !Object.prototype.hasOwnProperty.call(cambio, "nuevo")
+                ) {
+                    throw new Error(
+                        `El anexo ${numeroDocumento} contiene una modificación incompleta para ${campo}.`
+                    );
+                }
+
+
+                const valorAnterior = cambio.anterior;
+                const valorNuevo = cambio.nuevo;
+
+
+                // SUELDO
+
+                if (campo === "sueldo") {
+
+                    const anterior = Number(valorAnterior);
+                    const nuevo = Number(valorNuevo);
+
+                    if (
+                        !Number.isFinite(anterior) ||
+                        !Number.isFinite(nuevo) ||
+                        anterior <= 0 ||
+                        nuevo <= 0
+                    ) {
                         throw new Error(
-                            `Existe más de un cambio de cargo con fecha de vigencia ${fecha}. Revisa el historial contractual.`
+                            `El anexo ${numeroDocumento} contiene valores de sueldo inválidos.`
                         );
                     }
-                
-                    fechasCargo.add(fecha);
+
+                    if (Number(condiciones.sueldo) !== anterior) {
+                        throw new Error(
+                            `Existe una inconsistencia en la evolución del sueldo del anexo ${numeroDocumento}. El sueldo anterior no coincide con el sueldo reconstruido.`
+                        );
+                    }
+
+                    condiciones.sueldo = nuevo;
+
+                    continue;
                 }
-        
+
+
+                // JORNADA
+
+                if (campo === "jornada_id") {
+
+                    if (!valorAnterior || !valorNuevo) {
+                        throw new Error(
+                            `El anexo ${numeroDocumento} contiene identificadores de jornada inválidos.`
+                        );
+                    }
+
+                    if (
+                        String(condiciones.jornada_id) !==
+                        String(valorAnterior)
+                    ) {
+                        throw new Error(
+                            `Existe una inconsistencia en la evolución de la jornada del anexo ${numeroDocumento}.`
+                        );
+                    }
+
+                    condiciones.jornada_id = valorNuevo;
+
+                    continue;
+                }
+
+
+                // DISTRIBUCIÓN HORARIA
+                // Se conserva como texto plano.
+
+                if (campo === "distribucion_horaria") {
+
+                    const anterior =
+                        valorAnterior == null
+                            ? ""
+                            : String(valorAnterior);
+
+                    const nuevo =
+                        valorNuevo == null
+                            ? ""
+                            : String(valorNuevo);
+
+                    const distribucionActual =
+                        condiciones.distribucion_horaria == null
+                            ? ""
+                            : String(condiciones.distribucion_horaria);
+
+                    if (distribucionActual !== anterior) {
+                        throw new Error(
+                            `Existe una inconsistencia en la distribución horaria del anexo ${numeroDocumento}.`
+                        );
+                    }
+
+                    condiciones.distribucion_horaria = nuevo;
+
+                    continue;
+                }
+
+
+                // FECHA DE TÉRMINO
+                // Permite que el contrato original no tenga fecha.
+
+                if (campo === "fecha_termino") {
+
+                    const anterior =
+                        valorAnterior == null || valorAnterior === ""
+                            ? null
+                            : valorAnterior;
+
+                    const nuevo =
+                        valorNuevo == null || valorNuevo === ""
+                            ? null
+                            : valorNuevo;
+
+                    const fechaActual =
+                        condiciones.fecha_termino == null ||
+                        condiciones.fecha_termino === ""
+                            ? null
+                            : condiciones.fecha_termino;
+
+                    if (
+                        anterior !== null &&
+                        !esFechaValida(anterior)
+                    ) {
+                        throw new Error(
+                            `El anexo ${numeroDocumento} contiene una fecha de término anterior inválida.`
+                        );
+                    }
+
+                    if (
+                        nuevo !== null &&
+                        !esFechaValida(nuevo)
+                    ) {
+                        throw new Error(
+                            `El anexo ${numeroDocumento} contiene una nueva fecha de término inválida.`
+                        );
+                    }
+
+                    if (fechaActual !== anterior) {
+                        throw new Error(
+                            `Existe una inconsistencia en la fecha de término del anexo ${numeroDocumento}.`
+                        );
+                    }
+
+                    condiciones.fecha_termino = nuevo;
+
+                    continue;
+                }
+
+
+                // OBRA Y CARGO
+
+                if (!valorAnterior || !valorNuevo) {
+                    throw new Error(
+                        `El anexo ${numeroDocumento} contiene identificadores inválidos para ${campo}.`
+                    );
+                }
+
+                if (
+                    String(condiciones[campo]) !==
+                    String(valorAnterior)
+                ) {
+                    throw new Error(
+                        `Existe una inconsistencia en la evolución de ${campo} del anexo ${numeroDocumento}. El valor anterior no coincide con el estado reconstruido.`
+                    );
+                }
+
+                condiciones[campo] = valorNuevo;
+
+            }
+
         }
 
 
-        // 6. Aplicar las modificaciones en orden cronológico.
-        //    Cada modificación se valida contra la condición anterior.
-        
-        for (const modificacion of modificacionesVigentes) {
-        
-            const cambios = modificacion.modificaciones;
-        
-            const numeroDocumento =
-                modificacion.numero_documento ?? modificacion.anexo_id;
-        
-        
-            // CAMBIO DE SUELDO
-        
-            if (cambios.sueldo) {
-        
-                const sueldoAnterior =
-                    Number(cambios.sueldo.anterior);
-        
-                const sueldoNuevo =
-                    Number(cambios.sueldo.nuevo);
-        
-                if (
-                    !Number.isFinite(sueldoAnterior) ||
-                    !Number.isFinite(sueldoNuevo) ||
-                    sueldoAnterior <= 0 ||
-                    sueldoNuevo <= 0
-                ) {
-                    throw new Error(
-                        `El anexo ${numeroDocumento} contiene valores de sueldo inválidos.`
-                    );
-                }
-        
-                // Comprobar coherencia histórica.
-                if (Number(condiciones.sueldo) !== sueldoAnterior) {
-        
-                    throw new Error(
-                        `Existe una inconsistencia en la evolución del sueldo del anexo ${numeroDocumento}. El sueldo anterior registrado no coincide con el sueldo reconstruido.`
-                    );
-        
-                }
-        
-                condiciones.sueldo = sueldoNuevo;
-        
-            }
-
-
-            // CAMBIO DE CARGO
-
-            if (cambios.cargo_id) {
-            
-                const cargoAnterior = cambios.cargo_id.anterior;
-                const cargoNuevo = cambios.cargo_id.nuevo;
-            
-                if (!cargoAnterior || !cargoNuevo) {
-            
-                    throw new Error(
-                        `El anexo ${numeroDocumento} contiene identificadores de cargo inválidos.`
-                    );
-            
-                }
-            
-                // Comprobar coherencia histórica.
-                if (
-                    String(condiciones.cargo_id) !== String(cargoAnterior)
-                ) {
-            
-                    throw new Error(
-                        `Existe una inconsistencia en la evolución del cargo del anexo ${numeroDocumento}. El cargo anterior registrado no coincide con el cargo reconstruido.`
-                    );
-            
-                }
-            
-                condiciones.cargo_id = cargoNuevo;
-            
-            }
-        
-        
-            // TRASLADO DE OBRA
-        
-            if (cambios.obra_id) {
-        
-                const obraAnterior = cambios.obra_id.anterior;
-                const obraNueva = cambios.obra_id.nuevo;
-        
-                if (!obraAnterior || !obraNueva) {
-        
-                    throw new Error(
-                        `El anexo ${numeroDocumento} contiene identificadores de obra inválidos.`
-                    );
-        
-                }
-        
-                // Comprobar coherencia histórica.
-                if (
-                    String(condiciones.obra_id) !== String(obraAnterior)
-                ) {
-        
-                    throw new Error(
-                        `Existe una inconsistencia en la evolución de la obra del anexo ${numeroDocumento}. La obra anterior registrada no coincide con la obra reconstruida.`
-                    );
-        
-                }
-        
-                condiciones.obra_id = obraNueva;
-        
-            }
-        
-        }
-
-
-        // 7. Devolver la representación calculada.
-        //    El contrato original permanece intacto.
+        // 7. Resultado.
+        //    Nunca se modifica el contrato madre ni sus anexos.
 
         return {
 
