@@ -1,7 +1,7 @@
 import {
-    DOCUMENT_VARIABLE_MAP
-}
-from "./documentVariableMap.js";
+    DOCUMENT_VARIABLE_MAP,
+    DOCUMENT_VARIABLE_CONTEXT_MAP
+} from "./documentVariableMap.js";
 
 
 import {
@@ -473,6 +473,35 @@ export function obtenerValorRuta(
 
 
 
+/**
+ * Resuelve variables del contrato original,
+ * condiciones anteriores y condiciones nuevas.
+ */
+function construirVariablesContextuales(datos) {
+
+    const variables = {};
+
+    const contextos = datos?.contextoContractual ?? {};
+
+    Object.entries(DOCUMENT_VARIABLE_CONTEXT_MAP)
+        .forEach(([variable, configuracion]) => {
+
+            const contexto = contextos[configuracion.contexto];
+
+            variables[variable] =
+                obtenerValorRuta(
+                    contexto,
+                    configuracion.ruta
+                ) ?? "";
+
+        });
+
+    return variables;
+}
+
+
+
+
 /*
 =========================================
 CONSTRUIR VARIABLES
@@ -536,131 +565,110 @@ function construirDistribucionHoraria(
 }
 
 
-export function construirVariables(
-    datos
-) {
+
+export function construirVariables(datos = {}) {
 
     const variables = {};
 
+    // 1. Variables directas existentes.
+    Object.entries(DOCUMENT_VARIABLE_MAP)
+        .forEach(([variable, ruta]) => {
+
+            variables[variable] =
+                obtenerValorRuta(datos, ruta) ?? "";
+
+        });
 
 
-    Object
-        .entries(
-            DOCUMENT_VARIABLE_MAP
-        )
-        .forEach(
-
-            ([
-                variable,
-                ruta
-            ]) => {
-
-                variables[
-                    variable
-                ] =
-
-                    obtenerValorRuta(
-                        datos,
-                        ruta
-                    ) ?? "";
-
-            }
-
-        );
-
-
-
+    // 2. Datos calculados existentes.
     variables.TRABAJADOR =
-
-        obtenerNombreCompleto(
-            datos.trabajador
-        );
-
-
+        obtenerNombreCompleto(datos.trabajador);
 
     variables.FECHA_ACTUAL =
-
-        new Date()
-            .toISOString()
-            .split("T")[0];
-
-
+        new Date().toISOString().split("T")[0];
 
     variables.FECHA_ACTUAL_TEXTO =
-
-        formatearFechaTexto(
-            new Date()
-        );
-
-
+        formatearFechaTexto(new Date());
 
     variables.FECHA_NACIMIENTO_TEXTO =
-
-        formatearFechaTexto(
-
-            variables
-                .FECHA_NACIMIENTO
-
-        );
-
-
+        formatearFechaTexto(variables.FECHA_NACIMIENTO);
 
     variables.FECHA_INICIO_TEXTO =
-
-        formatearFechaTexto(
-
-            variables
-                .FECHA_INICIO
-
-        );
-
+        formatearFechaTexto(variables.FECHA_INICIO);
 
     variables.FECHA_VIGENCIA_TEXTO =
-        formatearFechaTexto(
-            datos.fechaVigencia
-        );
-
-
+        formatearFechaTexto(datos.fechaVigencia);
 
     variables.FECHA_TERMINO_TEXTO =
-
-        formatearFechaTexto(
-
-            variables
-                .FECHA_TERMINO
-
-        );
+        formatearFechaTexto(variables.FECHA_TERMINO);
 
 
-
-     variables.SUELDO_FORMATO =
-    
-        formatearMoneda(
-            variables.SUELDO
-        );
+    // 3. Formato de sueldo existente.
+    variables.SUELDO_FORMATO =
+        formatearMoneda(variables.SUELDO);
 
 
-    variables.DISTRIBUCION_HORARIA =
+    // 4. Distribución horaria.
+    // Los contratos mantienen su formato HTML actual.
+    // Los anexos reciben texto plano.
 
-        construirDistribucionHoraria(
-    
-            datos.contrato
-                ?.distribucion_horaria
-    
-        );
+    const tipoDocumento = String(
+        datos.tipoDocumento ??
+        datos.tipo_documento ??
+        ""
+    ).toUpperCase();
 
-    
-    
-    variables.SUELDO_TEXTO =
-    
-        numeroALetras(
-            variables.SUELDO
-        );
-        
-    
-        return variables;
-    
+    const distribucionHoraria =
+        datos.contrato?.distribucion_horaria;
+
+    if (tipoDocumento === "ANEXO") {
+
+        if (typeof distribucionHoraria === "string") {
+
+            variables.DISTRIBUCION_HORARIA =
+                distribucionHoraria.trim();
+
+        } else if (Array.isArray(distribucionHoraria)) {
+
+            variables.DISTRIBUCION_HORARIA =
+                distribucionHoraria
+                    .map(item => item?.texto?.trim())
+                    .filter(Boolean)
+                    .join("\n");
+
+        } else {
+
+            variables.DISTRIBUCION_HORARIA = "";
+
+        }
+
+    } else {
+
+        variables.DISTRIBUCION_HORARIA =
+            construirDistribucionHoraria(
+                distribucionHoraria
+            );
+
     }
+
+
+    // 5. Sueldo en letras.
+    variables.SUELDO_TEXTO =
+        numeroALetras(variables.SUELDO);
+
+
+    // 6. Variables contextuales.
+    Object.assign(
+        variables,
+        construirVariablesContextuales(datos)
+    );
+
+
+    return variables;
+
+}
+
+
 
 /*
 =========================================
@@ -768,69 +776,43 @@ export function reemplazarVariables(
 
 
 
-export function validarPlantilla(
-    contenido = ""
-) {
+export function validarPlantilla(contenido = "") {
 
     const variables =
-        obtenerVariablesPlantilla(
-            contenido
-        );
+        obtenerVariablesPlantilla(contenido);
 
     const errores = [];
 
-    variables.forEach(
-        variable => {
+    variables.forEach(variable => {
 
-            if (
-                !DOCUMENT_VARIABLE_SET.has(
-                    variable
-                )
-            ) {
+        if (!DOCUMENT_VARIABLE_SET.has(variable)) {
 
-                errores.push({
+            errores.push({
 
-                    variable,
+                variable,
 
-                    mensaje:
-                        `❌ {{${variable}}} no es una variable válida.`
+                mensaje:
+                    `❌ {{${variable}}} no es una variable válida.`
 
-                });
-
-            }
+            });
 
         }
-    );
+
+    });
 
     return {
 
-        valido:
-            errores.length === 0,
+        valido: errores.length === 0,
 
         variables,
 
         errores,
 
         variablesInvalidas:
-            errores.map(
-                x => x.variable
-            )
+            errores.map(error => error.variable),
 
-    };
+        cantidadVariables: variables.length
 
-
-    return {
-
-        valido:
-            errores.length === 0,
-    
-        variables,
-    
-        errores,
-    
-        cantidadVariables:
-            variables.length
-    
     };
 
 }
