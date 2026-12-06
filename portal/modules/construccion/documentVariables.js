@@ -54,6 +54,14 @@ export const DOCUMENT_VARIABLES = {
         "NUMERO_CUENTA"
     ],
 
+    
+    CONSTRUCTORA: [
+        "CONSTRUCTORA_ORIGINAL",
+        "CONSTRUCTORA_ANTERIOR",
+        "CONSTRUCTORA_NUEVA"
+    ],
+
+    
     OBRA: [
         "OBRA",
         "DESCRIPCION_OBRA",
@@ -258,6 +266,34 @@ definirVariables(["OBRA_NUEVA"], {
     modalidades: ["TRASLADO"],
     descripcion: "Nueva obra establecida mediante el anexo"
 });
+
+
+// CONSTRUCTORA: original, anterior y nueva.
+definirVariables(["CONSTRUCTORA_ORIGINAL"], {
+    categoria: "CONSTRUCTORA",
+    contexto: "CONTRACT_ORIGINAL",
+    documentos: ["ANEXO"],
+    modalidades: ["TRASLADO"],
+    descripcion: "Constructora correspondiente a la obra del contrato madre"
+});
+
+definirVariables(["CONSTRUCTORA_ANTERIOR"], {
+    categoria: "CONSTRUCTORA",
+    contexto: "PREVIOUS",
+    documentos: ["ANEXO"],
+    modalidades: ["TRASLADO"],
+    descripcion: "Constructora correspondiente a la obra vigente inmediatamente antes del anexo"
+});
+
+definirVariables(["CONSTRUCTORA_NUEVA"], {
+    categoria: "CONSTRUCTORA",
+    contexto: "NEW",
+    documentos: ["ANEXO"],
+    modalidades: ["TRASLADO"],
+    descripcion: "Constructora correspondiente a la nueva obra establecida mediante el anexo"
+});
+
+
 
 // CARGO
 
