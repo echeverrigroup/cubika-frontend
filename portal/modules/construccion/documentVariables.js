@@ -72,9 +72,9 @@ export const DOCUMENT_VARIABLES = {
         "FECHA_TERMINO_OBRA",
         "OBRA_ORIGINAL",
         "OBRA_ANTERIOR",
-        "OBRA_NUEVA"
+        "OBRA_NUEVA",
 
-        "CAUSAL_TERMINO_ASIGNACION",
+        "CAUSAL_TERMINO_ASIGNACION"
     ],
 
     CARGO: [
