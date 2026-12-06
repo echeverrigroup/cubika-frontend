@@ -64,7 +64,6 @@ const TIPOS_ANEXO = {
         nombre: "Cambio de jornada",
         campos: [
             "jornada_id",
-            "jornada",
             "distribucion_horaria"
         ],
         descripcion: "Modifica el tipo y la distribución de la jornada laboral."
