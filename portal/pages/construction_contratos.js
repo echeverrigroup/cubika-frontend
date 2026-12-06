@@ -3974,12 +3974,6 @@ async function abrirFormularioAnexo(contrato, plantilla) {
 
             ]);
 
-            console.log("DATOS EMPRESA PARA ANEXO:", empresa);
-
-                console.log(
-                    "REPRESENTANTE LEGAL:",
-                    empresa?.representante_legal
-                );
             
 
             if (!empresa || !trabajador || !plantillaCompleta) {
