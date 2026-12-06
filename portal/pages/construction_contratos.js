@@ -1,5 +1,10 @@
 import { storageService } from "../js/services/storageService.js";
 
+import {
+    globalService
+} from "../services/globalService.js";
+
+
 import { mostrarConfirmacionExito }
     from "../components/confirmacionExito.js";
 
@@ -3088,7 +3093,9 @@ async function generarComplementoDesdeContrato(contrato, plantilla) {
 
 
 
+
 async function abrirFormularioAnexo(contrato, plantilla) {
+
     const trabajadorNombre = contrato.worker
         ? [
             contrato.worker.nombres,
@@ -3096,22 +3103,76 @@ async function abrirFormularioAnexo(contrato, plantilla) {
             contrato.worker.apellido_materno
         ].filter(Boolean).join(" ")
         : "-";
-    
 
     const tipoAnexo = String(
         plantilla.tipo_anexo ?? ""
     ).trim().toUpperCase();
-    
-    const camposModificables = Array.isArray(
-        plantilla.campos_modificables
-    )
-        ? plantilla.campos_modificables
-        : [];
-    
-    const esTraslado = camposModificables.includes("obra_id");
-    const esCambioSueldo = camposModificables.includes("sueldo");
-    const esCambioCargo = camposModificables.includes("cargo_id");
 
+    const camposModificables = [
+        ...new Set(
+            (
+                Array.isArray(plantilla.campos_modificables)
+                    ? plantilla.campos_modificables
+                    : []
+            ).map(campo =>
+                campo === "jornada"
+                    ? "jornada_id"
+                    : campo
+            )
+        )
+    ];
+
+    const modalidades = {
+        TRASLADO: ["obra_id"],
+        CAMBIO_CARGO: ["cargo_id"],
+        CAMBIO_SUELDO: ["sueldo"],
+        RENOVACION: ["fecha_termino"],
+        CAMBIO_JORNADA: [
+            "jornada_id",
+            "distribucion_horaria"
+        ]
+    };
+
+    const camposPermitidos = modalidades[tipoAnexo];
+
+    if (!camposPermitidos) {
+        alert("La modalidad de anexo no está reconocida.");
+        return;
+    }
+
+    if (!camposModificables.length) {
+        alert("Esta plantilla no tiene condiciones contractuales configuradas.");
+        return;
+    }
+
+    const camposNoSoportados = camposModificables.filter(
+        campo => !camposPermitidos.includes(campo)
+    );
+
+    if (camposNoSoportados.length) {
+        alert(
+            "La configuración de la plantilla no corresponde a su modalidad. " +
+            "Campos no permitidos: " +
+            camposNoSoportados.join(", ")
+        );
+        return;
+    }
+
+    const esTraslado = camposModificables.includes("obra_id");
+    const esCambioCargo = camposModificables.includes("cargo_id");
+    const esCambioSueldo = camposModificables.includes("sueldo");
+    const esRenovacion = camposModificables.includes("fecha_termino");
+    const esCambioJornada = camposModificables.includes("jornada_id");
+    const esCambioDistribucion = camposModificables.includes(
+        "distribucion_horaria"
+    );
+
+    const escaparHtml = valor => String(valor ?? "")
+        .replaceAll("&", "&amp;")
+        .replaceAll("<", "&lt;")
+        .replaceAll(">", "&gt;")
+        .replaceAll('"', "&quot;")
+        .replaceAll("'", "&#039;");
 
     const camposHtml = [];
 
@@ -3119,30 +3180,9 @@ async function abrirFormularioAnexo(contrato, plantilla) {
         camposHtml.push(`
             <div class="form-group">
                 <label for="anexoObra">Nueva obra</label>
-                <select
-                    id="anexoObra"
-                    class="cubika-input"
-                    required
-                >
+                <select id="anexoObra" class="cubika-input" required>
                     <option value="">Cargando obras...</option>
                 </select>
-            </div>
-        `);
-    }
-    
-    if (esCambioSueldo) {
-        camposHtml.push(`
-            <div class="form-group">
-                <label for="anexoSueldo">Nuevo sueldo</label>
-                <input
-                    type="number"
-                    id="anexoSueldo"
-                    class="cubika-input"
-                    min="0"
-                    step="1"
-                    placeholder="Ingresa el nuevo sueldo"
-                    required
-                >
             </div>
         `);
     }
@@ -3151,82 +3191,133 @@ async function abrirFormularioAnexo(contrato, plantilla) {
         camposHtml.push(`
             <div class="form-group">
                 <label for="anexoCargo">Nuevo cargo</label>
-                <select
-                    id="anexoCargo"
-                    class="cubika-input"
-                    required
-                >
+                <select id="anexoCargo" class="cubika-input" required>
                     <option value="">Cargando cargos...</option>
                 </select>
             </div>
         `);
     }
+
+    if (esCambioSueldo) {
+        camposHtml.push(`
+            <div class="form-group">
+                <label for="anexoSueldo">Nuevo sueldo</label>
+                <input
+                    type="number"
+                    id="anexoSueldo"
+                    class="cubika-input"
+                    min="1"
+                    step="1"
+                    placeholder="Ingresa el nuevo sueldo"
+                    required
+                >
+            </div>
+        `);
+    }
+
+    if (esRenovacion) {
+
+        const fechaTerminoAnterior =
+            condicionesAnteriores.fecha_termino ?? null;
+    
+        if (fechaTerminoNueva <= fechaVigencia) {
+            throw new Error(
+                "La nueva fecha de término debe ser posterior a la fecha de vigencia del anexo."
+            );
+        }
+    
+        if (fechaTerminoAnterior === fechaTerminoNueva) {
+            throw new Error(
+                "La nueva fecha de término debe ser diferente de la fecha vigente."
+            );
+        }
+    
+        modificaciones.fecha_termino = {
+            anterior: fechaTerminoAnterior,
+            nuevo: fechaTerminoNueva
+        };
+    }
+
     
 
-    if (!camposModificables.length) {
-        alert(
-            "Esta plantilla no tiene condiciones contractuales configuradas."
-        );
-        return;
+    if (esCambioJornada) {
+        camposHtml.push(`
+            <div class="form-group">
+                <label for="anexoJornada">Nueva jornada</label>
+                <select id="anexoJornada" class="cubika-input" required>
+                    <option value="">Cargando jornadas...</option>
+                </select>
+            </div>
+        `);
     }
-    
-    const camposNoSoportados = camposModificables.filter(
-        campo => !["obra_id", "sueldo", "cargo_id"].includes(campo)
-    );
-    
-    if (camposNoSoportados.length) {
-        alert(
-            "Esta plantilla contiene campos que todavía no están implementados: " +
-            camposNoSoportados.join(", ")
-        );
-        return;
+
+    if (esCambioDistribucion) {
+        camposHtml.push(`
+            <div class="form-group">
+                <label for="anexoDistribucion">Nueva distribución horaria</label>
+                <textarea
+                    id="anexoDistribucion"
+                    class="cubika-input"
+                    rows="4"
+                    placeholder="Ingresa la distribución horaria"
+                    required
+                ></textarea>
+            </div>
+        `);
     }
-        
 
     const overlay = document.createElement("div");
     overlay.className = "cubika-modal-overlay";
 
     overlay.innerHTML = `
         <div class="cubika-modal contrato-anexo-modal">
+
             <div class="cubika-modal-header">
                 <div>
                     <h2>Añadir anexo</h2>
                     <p>Completa los antecedentes necesarios para generar el documento.</p>
                 </div>
-                <button type="button" class="cubika-modal-close"
-                    id="cerrarFormularioAnexo" aria-label="Cerrar">×</button>
+
+                <button
+                    type="button"
+                    class="cubika-modal-close"
+                    id="cerrarFormularioAnexo"
+                    aria-label="Cerrar"
+                >×</button>
             </div>
 
-            
             <div class="cubika-modal-body">
-            
-                <!-- ETAPA 1: FORMULARIO -->
+
                 <div id="anexoFormularioContenido">
-            
+
                     <div class="anexo-contexto">
                         <div>
                             <span>Contrato</span>
-                            <strong>${contrato.numero_contrato ?? "-"}</strong>
+                            <strong>${escaparHtml(contrato.numero_contrato ?? "-")}</strong>
                         </div>
+
                         <div>
                             <span>Trabajador</span>
-                            <strong>${trabajadorNombre}</strong>
+                            <strong>${escaparHtml(trabajadorNombre)}</strong>
                         </div>
+
                         <div>
                             <span>Plantilla</span>
-                            <strong>${plantilla.nombre}</strong>
+                            <strong>${escaparHtml(plantilla.nombre)}</strong>
                         </div>
                     </div>
-            
+
                     <div class="anexo-seccion">
+
                         <div class="anexo-seccion-header">
                             <h3>Datos del anexo</h3>
                             <p>Completa los antecedentes necesarios para preparar el documento.</p>
                         </div>
-            
+
                         <div class="anexo-form-grid">
+
                             ${camposHtml.join("")}
-            
+
                             <div class="form-group">
                                 <label for="anexoFechaVigencia">Fecha de vigencia</label>
                                 <input
@@ -3236,7 +3327,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                                     required
                                 >
                             </div>
-            
+
                             <div class="form-group">
                                 <label for="anexoObservaciones">Observaciones</label>
                                 <input
@@ -3246,21 +3337,19 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                                     placeholder="Observaciones del anexo"
                                 >
                             </div>
+
                         </div>
                     </div>
-            
+
                 </div>
-            
-                <!-- ETAPA 2: VISTA PREVIA PDF -->
+
                 <div id="anexoVistaPrevia" hidden>
-            
+
                     <div class="anexo-seccion-header">
                         <h3>Revisión del documento</h3>
-                        <p>
-                            Revisa el contenido del anexo antes de confirmar su generación.
-                        </p>
+                        <p>Revisa el contenido del anexo antes de confirmar su generación.</p>
                     </div>
-            
+
                     <div class="anexo-pdf-contenedor">
                         <iframe
                             id="anexoPdfPreview"
@@ -3269,21 +3358,21 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                             height="650"
                         ></iframe>
                     </div>
-            
+
                 </div>
-            
+
             </div>
-            
+
             <div class="cubika-modal-footer">
-            
-               <button
+
+                <button
                     type="button"
                     class="btn-cubika-secondary"
                     id="volverSelectorAnexo"
                 >
                     Atrás
                 </button>
-            
+
                 <button
                     type="button"
                     class="btn-cubika-secondary"
@@ -3292,7 +3381,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                 >
                     Volver a editar
                 </button>
-            
+
                 <button
                     type="button"
                     class="btn-cubika-green"
@@ -3300,7 +3389,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                 >
                     Vista previa del anexo
                 </button>
-            
+
                 <button
                     type="button"
                     class="btn-cubika-green"
@@ -3309,7 +3398,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                 >
                     Generar anexo
                 </button>
-            
+
             </div>
 
         </div>
@@ -3317,37 +3406,85 @@ async function abrirFormularioAnexo(contrato, plantilla) {
 
     document.body.appendChild(overlay);
 
+    const botonGenerar = overlay.querySelector(
+        "#continuarFormularioAnexo"
+    );
+
+    const botonConfirmar = overlay.querySelector(
+        "#confirmarGeneracionAnexo"
+    );
+
+    const botonVolver = overlay.querySelector(
+        "#volverFormularioAnexo"
+    );
+
+    const formularioContenido = overlay.querySelector(
+        "#anexoFormularioContenido"
+    );
+
+    const vistaPrevia = overlay.querySelector(
+        "#anexoVistaPrevia"
+    );
+
+    const visorPdf = overlay.querySelector(
+        "#anexoPdfPreview"
+    );
+
+    let anexoPendiente = null;
+    let pdfPreviewUrl = null;
+
     const cerrar = () => {
+
         if (pdfPreviewUrl) {
             URL.revokeObjectURL(pdfPreviewUrl);
             pdfPreviewUrl = null;
         }
-    
+
         overlay.remove();
     };
 
-    
     overlay.querySelector("#cerrarFormularioAnexo")
         ?.addEventListener("click", cerrar);
 
+    overlay.querySelector("#volverSelectorAnexo")
+        ?.addEventListener("click", () => {
+
+            cerrar();
+
+            abrirSelectorPlantillaAnexo(
+                contrato.id,
+                tipoAnexo,
+                plantilla.id
+            );
+
+        });
+
+
+    // =====================================================
+    // CARGAR OPCIONES DE LOS CAMPOS
+    // =====================================================
 
     if (esTraslado) {
+
         const selectObra = overlay.querySelector("#anexoObra");
 
         try {
+
             const obras = await obrasService.getAll();
 
-            const obrasActivas = obras.filter(
-                obra => obra.estado?.toLowerCase() === "activa"
+            const obrasActivas = (obras ?? []).filter(obra =>
+                String(obra.estado ?? "").trim().toLowerCase() === "activa"
             );
 
-            selectObra.innerHTML = `
-                <option value="">Selecciona una obra</option>
-            `;
+            selectObra.innerHTML =
+                '<option value="">Selecciona una obra</option>';
 
             obrasActivas.forEach(obra => {
+
                 const option = document.createElement("option");
+
                 option.value = obra.id;
+
                 option.textContent = [
                     obra.nombre,
                     obra.constructora?.nombre,
@@ -3355,112 +3492,143 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                 ].filter(Boolean).join(" — ");
 
                 selectObra.appendChild(option);
+
             });
 
             if (!obrasActivas.length) {
-                selectObra.innerHTML = `
-                    <option value="">No hay obras activas disponibles</option>
-                `;
+                selectObra.innerHTML =
+                    '<option value="">No hay obras activas disponibles</option>';
             }
+
         } catch (error) {
+
             console.error("Error al cargar obras:", error);
-            selectObra.innerHTML = `
-                <option value="">Error al cargar las obras</option>
-            `;
+
+            selectObra.innerHTML =
+                '<option value="">Error al cargar las obras</option>';
+
         }
     }
 
 
     if (esCambioCargo) {
+
         const selectCargo = overlay.querySelector("#anexoCargo");
-    
+
         try {
-           const cargos = await cargosService.getAll();
-                
-                
-                console.table(
-                    cargos.map(cargo => ({
-                        id: cargo.id,
-                        nombre: cargo.nombre,
-                        estado: cargo.estado
-                    }))
-                );
-                
-                const cargosActivos = cargos.filter(
-                    cargo => cargo.estado?.trim().toLowerCase() === "activo"
-                );
-                
-    
-            selectCargo.innerHTML = `
-                <option value="">Selecciona un cargo</option>
-            `;
-    
+
+            const cargos = await cargosService.getAll();
+
+            const cargosActivos = (cargos ?? []).filter(cargo =>
+                String(cargo.estado ?? "").trim().toLowerCase() === "activo"
+            );
+
+            selectCargo.innerHTML =
+                '<option value="">Selecciona un cargo</option>';
+
             cargosActivos.forEach(cargo => {
+
                 const option = document.createElement("option");
-    
+
                 option.value = cargo.id;
                 option.textContent = cargo.nombre;
-    
+
                 selectCargo.appendChild(option);
+
             });
-    
+
             if (!cargosActivos.length) {
-                selectCargo.innerHTML = `
-                    <option value="">No hay cargos activos disponibles</option>
-                `;
+                selectCargo.innerHTML =
+                    '<option value="">No hay cargos activos disponibles</option>';
             }
-    
+
         } catch (error) {
+
             console.error("Error al cargar cargos:", error);
-    
-            selectCargo.innerHTML = `
-                <option value="">Error al cargar los cargos</option>
-            `;
+
+            selectCargo.innerHTML =
+                '<option value="">Error al cargar los cargos</option>';
+
         }
     }
 
-    const botonGenerar = overlay.querySelector("#continuarFormularioAnexo");
-    const botonConfirmar = overlay.querySelector("#confirmarGeneracionAnexo");
-    const botonVolver = overlay.querySelector("#volverFormularioAnexo");
-    
-    const formularioContenido = overlay.querySelector("#anexoFormularioContenido");
-    const vistaPrevia = overlay.querySelector("#anexoVistaPrevia");
-    const visorPdf = overlay.querySelector("#anexoPdfPreview");
-    
-    let anexoPendiente = null;
-    let pdfPreviewUrl = null;
+
+    if (esCambioJornada) {
+
+        const selectJornada = overlay.querySelector("#anexoJornada");
+
+        try {
+
+            const jornadas = await globalService.getTiposJornada();
+
+            selectJornada.innerHTML =
+                '<option value="">Selecciona una jornada</option>';
+
+            (jornadas ?? []).forEach(jornada => {
+
+                const option = document.createElement("option");
+
+                option.value = jornada.id;
+                option.textContent = jornada.nombre;
+
+                selectJornada.appendChild(option);
+
+            });
+
+            if (!jornadas?.length) {
+                selectJornada.innerHTML =
+                    '<option value="">No hay jornadas disponibles</option>';
+            }
+
+        } catch (error) {
+
+            console.error("Error al cargar jornadas:", error);
+
+            selectJornada.innerHTML =
+                '<option value="">Error al cargar las jornadas</option>';
+
+        }
+    }
 
 
-    // Regresar al selector de tipo y plantilla.
-    overlay.querySelector("#volverSelectorAnexo")
-        ?.addEventListener("click", () => {
-    
-            cerrar();
-    
-            abrirSelectorPlantillaAnexo(
-                contrato.id,
-                tipoAnexo,
-                plantilla.id
-            );
-    
-        });
+    // =====================================================
+    // VISTA PREVIA
+    // =====================================================
 
-    
     botonGenerar.addEventListener("click", async () => {
-        const fechaVigencia =
-            overlay.querySelector("#anexoFechaVigencia")?.value;
 
-        const observaciones =
-            overlay.querySelector("#anexoObservaciones")?.value.trim() ?? "";
+        const fechaVigencia = overlay.querySelector(
+            "#anexoFechaVigencia"
+        )?.value;
 
+        const observaciones = overlay.querySelector(
+            "#anexoObservaciones"
+        )?.value.trim() ?? "";
 
         const obraId = esTraslado
             ? overlay.querySelector("#anexoObra")?.value
-            : contrato.obra_id;
-        
+            : null;
+
         const cargoId = esCambioCargo
             ? overlay.querySelector("#anexoCargo")?.value
-            : contrato.cargo_id;
+            : null;
+
+        const sueldoNuevo = esCambioSueldo
+            ? Number(overlay.querySelector("#anexoSueldo")?.value)
+            : null;
+
+        const fechaTerminoNueva = esRenovacion
+            ? overlay.querySelector("#anexoFechaTermino")?.value
+            : null;
+
+        const jornadaId = esCambioJornada
+            ? overlay.querySelector("#anexoJornada")?.value
+            : null;
+
+        const distribucionNueva = esCambioDistribucion
+            ? overlay.querySelector("#anexoDistribucion")?.value.trim()
+            : null;
+
 
         if (!fechaVigencia) {
             alert("Debes indicar la fecha de vigencia del anexo.");
@@ -3468,7 +3636,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
         }
 
         if (esTraslado && !obraId) {
-            alert("Debes seleccionar la nueva obra para el traslado.");
+            alert("Debes seleccionar la nueva obra.");
             return;
         }
 
@@ -3477,354 +3645,545 @@ async function abrirFormularioAnexo(contrato, plantilla) {
             return;
         }
 
+        if (
+            esCambioSueldo &&
+            (!Number.isFinite(sueldoNuevo) || sueldoNuevo <= 0)
+        ) {
+            alert("Debes ingresar un sueldo nuevo válido.");
+            return;
+        }
+
+        if (esRenovacion && !fechaTerminoNueva) {
+            alert("Debes indicar la nueva fecha de término.");
+            return;
+        }
+
+        if (esCambioJornada && !jornadaId) {
+            alert("Debes seleccionar la nueva jornada.");
+            return;
+        }
+
+        if (esCambioDistribucion && !distribucionNueva) {
+            alert("Debes ingresar la nueva distribución horaria.");
+            return;
+        }
+
         botonGenerar.disabled = true;
-        botonGenerar.textContent = "Generando...";
+        botonGenerar.textContent = "Preparando documento...";
 
         try {
 
-            // 0. Preparar la evolución contractual.
-        let sueldoAnterior = null;
-        let sueldoNuevo = null;
-        let obraAnteriorId = null;
-        let cargoAnteriorId = null;
-        
-        
-        // Reconstruir la obra vigente para la fecha del nuevo traslado.
-        if (esTraslado) {
-        
-            if (!contrato.obra_id) {
-                throw new Error(
-                    "El contrato original no tiene una obra asociada."
-                );
-            }
-        
+            // -------------------------------------------------
+            // 1. Recuperar historial contractual
+            // -------------------------------------------------
+
             const anexosExistentes =
                 await contratosGeneradosService.getAnexosByContrato(
                     contrato.id
                 );
-        
-            const cambiosTraslado = (anexosExistentes ?? [])
-                .map(anexo => ({
-                    fecha: anexo.variables?._evolucion_contractual?.fecha_vigencia,
-                    anterior: anexo.variables?._evolucion_contractual?.modificaciones?.obra_id?.anterior,
-                    nuevo: anexo.variables?._evolucion_contractual?.modificaciones?.obra_id?.nuevo
-                }))
-                .filter(cambio =>
-                    cambio.fecha &&
-                    cambio.nuevo
+
+            const evolucionAnterior =
+                evolucionContractualService.calcularCondicionesAnteriores(
+                    contrato,
+                    anexosExistentes ?? [],
+                    fechaVigencia
                 );
-        
-            // No permitir dos traslados en la misma fecha.
-            const existeMismoDia = cambiosTraslado.some(
-                cambio => cambio.fecha === fechaVigencia
-            );
-        
-            if (existeMismoDia) {
+
+            const condicionesAnteriores =
+                evolucionAnterior.condiciones_actuales;
+
+
+            // -------------------------------------------------
+            // 2. Validar conflictos de fecha
+            // -------------------------------------------------
+
+            const camposQueCambian = camposModificables;
+
+            const existeConflicto = (anexosExistentes ?? []).some(anexo => {
+
+                const evolucion =
+                    anexo.variables?._evolucion_contractual;
+
+                if (evolucion?.fecha_vigencia !== fechaVigencia) {
+                    return false;
+                }
+
+                const modificacionesExistentes =
+                    evolucion.modificaciones ?? {};
+
+                return camposQueCambian.some(campo =>
+                    Object.prototype.hasOwnProperty.call(
+                        modificacionesExistentes,
+                        campo
+                    )
+                );
+
+            });
+
+            if (existeConflicto) {
                 throw new Error(
-                    "Ya existe un traslado con esa fecha de vigencia. Revisa el historial contractual."
+                    "Ya existe una modificación de alguna de estas condiciones con la misma fecha de vigencia. Revisa el historial contractual."
                 );
             }
-        
-            // Considerar únicamente los traslados anteriores
-            // a la fecha de vigencia del nuevo anexo.
-            const cambiosAnteriores = cambiosTraslado
-                .filter(cambio => cambio.fecha < fechaVigencia)
-                .sort((a, b) => a.fecha.localeCompare(b.fecha));
-        
-            // Partir desde la obra del contrato original.
-            obraAnteriorId = contrato.obra_id;
-        
-            for (const cambio of cambiosAnteriores) {
-        
-                // Detectar inconsistencias en la secuencia de traslados.
+
+
+            // -------------------------------------------------
+            // 3. Construir modificaciones contractuales
+            // -------------------------------------------------
+
+            const modificaciones = {};
+
+            if (esTraslado) {
+
                 if (
-                    cambio.anterior &&
-                    String(cambio.anterior) !== String(obraAnteriorId)
+                    !condicionesAnteriores.obra_id ||
+                    String(condicionesAnteriores.obra_id) === String(obraId)
                 ) {
                     throw new Error(
-                        "Se detectó una inconsistencia en el historial de traslados."
-                    );
-                }
-        
-                obraAnteriorId = cambio.nuevo;
-            }
-        
-            if (String(obraAnteriorId) === String(obraId)) {
-                throw new Error(
-                    "La obra seleccionada ya corresponde a la obra vigente del contrato."
-                );
-            }
-        }
-
-            if (esCambioSueldo) {
-                sueldoNuevo = Number(
-                    overlay.querySelector("#anexoSueldo")?.value
-                );
-
-                if (!Number.isFinite(sueldoNuevo) || sueldoNuevo <= 0) {
-                    throw new Error(
-                        "Debes ingresar un sueldo nuevo válido."
+                        "La obra seleccionada ya corresponde a la obra vigente del contrato."
                     );
                 }
 
-                const sueldoOriginal = Number(contrato.sueldo);
-
-                if (!Number.isFinite(sueldoOriginal) || sueldoOriginal <= 0) {
-                    throw new Error(
-                        "El contrato original no tiene un sueldo válido."
-                    );
-                }
-
-                // Recuperar los anexos asociados al contrato madre.
-                const anexosExistentes =
-                    await contratosGeneradosService.getAnexosByContrato(
-                        contrato.id
-                    );
-
-                // Extraer los cambios de sueldo que ya tienen fecha de vigencia.
-                const cambiosSueldo = (anexosExistentes ?? [])
-                    .map(anexo => ({
-                        fecha: anexo.variables?._evolucion_contractual?.fecha_vigencia,
-                        nuevo: anexo.variables?._evolucion_contractual?.modificaciones?.sueldo?.nuevo
-                    }))
-                    .filter(cambio =>
-                        cambio.fecha &&
-                        Number.isFinite(Number(cambio.nuevo)) &&
-                        Number(cambio.nuevo) > 0
-                    );
-
-                // No permitir dos cambios de sueldo en la misma fecha.
-                const existeMismoDia = cambiosSueldo.some(
-                    cambio => cambio.fecha === fechaVigencia
-                );
-
-                if (existeMismoDia) {
-                    throw new Error(
-                        "Ya existe un cambio de sueldo con esa fecha de vigencia. Revisa el historial contractual."
-                    );
-                }
-
-                // Considerar exclusivamente los cambios vigentes
-                // antes de la fecha del nuevo anexo.
-                const cambiosAnteriores = cambiosSueldo
-                    .filter(cambio => cambio.fecha < fechaVigencia)
-                    .sort((a, b) => a.fecha.localeCompare(b.fecha));
-
-                // Reconstruir el sueldo vigente a la fecha indicada.
-                sueldoAnterior = sueldoOriginal;
-
-                for (const cambio of cambiosAnteriores) {
-                    sueldoAnterior = Number(cambio.nuevo);
-                }
+                modificaciones.obra_id = {
+                    anterior: condicionesAnteriores.obra_id,
+                    nuevo: obraId
+                };
             }
 
-
-            // Reconstruir el cargo vigente para la fecha del nuevo anexo.
             if (esCambioCargo) {
-            
-                if (!contrato.cargo_id) {
-                    throw new Error(
-                        "El contrato original no tiene un cargo asociado."
-                    );
-                }
-            
-                // Recuperar los anexos asociados al contrato madre.
-                const anexosExistentes =
-                    await contratosGeneradosService.getAnexosByContrato(
-                        contrato.id
-                    );
-            
-                // Extraer los cambios de cargo registrados.
-                const cambiosCargo = (anexosExistentes ?? [])
-                    .map(anexo => ({
-                        fecha: anexo.variables?._evolucion_contractual?.fecha_vigencia,
-                        anterior: anexo.variables?._evolucion_contractual?.modificaciones?.cargo_id?.anterior,
-                        nuevo: anexo.variables?._evolucion_contractual?.modificaciones?.cargo_id?.nuevo
-                    }))
-                    .filter(cambio =>
-                        cambio.fecha &&
-                        cambio.nuevo
-                    );
-            
-                // No permitir dos cambios de cargo en la misma fecha.
-                const existeMismoDia = cambiosCargo.some(
-                    cambio => cambio.fecha === fechaVigencia
-                );
-            
-                if (existeMismoDia) {
-                    throw new Error(
-                        "Ya existe un cambio de cargo con esa fecha de vigencia. Revisa el historial contractual."
-                    );
-                }
-            
-                // Considerar únicamente cambios anteriores a la fecha indicada.
-                const cambiosAnteriores = cambiosCargo
-                    .filter(cambio => cambio.fecha < fechaVigencia)
-                    .sort((a, b) => a.fecha.localeCompare(b.fecha));
-            
-                // Partir desde el cargo original.
-                cargoAnteriorId = contrato.cargo_id;
-            
-                for (const cambio of cambiosAnteriores) {
-            
-                    // Detectar inconsistencias en la secuencia de cambios.
-                    if (
-                        cambio.anterior &&
-                        String(cambio.anterior) !== String(cargoAnteriorId)
-                    ) {
-                        throw new Error(
-                            "Se detectó una inconsistencia en el historial de cambios de cargo."
-                        );
-                    }
-            
-                    cargoAnteriorId = cambio.nuevo;
-                }
-            
-                // El nuevo cargo debe ser diferente del cargo vigente.
-                if (String(cargoAnteriorId) === String(cargoId)) {
+
+                if (
+                    !condicionesAnteriores.cargo_id ||
+                    String(condicionesAnteriores.cargo_id) === String(cargoId)
+                ) {
                     throw new Error(
                         "El cargo seleccionado ya corresponde al cargo vigente del contrato."
                     );
                 }
+
+                modificaciones.cargo_id = {
+                    anterior: condicionesAnteriores.cargo_id,
+                    nuevo: cargoId
+                };
             }
 
-            
-            // 1. Recuperar los datos completos del contrato original.
-            const [
-                empresa,
-                trabajador,
-                obra,
-                cargo,
-                plantillaCompleta
-            ] = await Promise.all([
-                empresasService.getById(contrato.empresa_id),
-                workersService.getByIdForDocument(contrato.worker_id),
-                obrasService.getById(obraId),
-                cargosService.getById(
-                    esCambioCargo ? cargoId : contrato.cargo_id
-                ),
-                plantillasDocumentoService.getById(plantilla.id)
-            ]);
-
-            // La constructora debe corresponder a la obra seleccionada.
-            const constructora = await constructorasService.getById(
-                obra.constructora_id
-            );
-
-            // 2. Construir las variables sin alterar el contrato original.
-            const contratoParaDocumento = {
-                ...contrato,
-                observaciones,
-                ...(esCambioSueldo ? { sueldo: sueldoNuevo } : {})
-            };
-
-            const datosDocumento = {
-                empresa,
-                constructora,
-                trabajador,
-                obra,
-                cargo,
-                contrato: contratoParaDocumento,
-                fechaVigencia
-            };
-
-            const variables = construirVariables(datosDocumento);
-
-            variables.NUMERO_CONTRATO = contrato.numero_contrato ?? "";
-            
-            // Variables específicas para cambio de cargo.
-            if (esCambioCargo) {
-            
-                const cargoAnterior = await cargosService.getById(
-                    cargoAnteriorId
-                );
-            
-                variables.CARGO_ANTERIOR = cargoAnterior.nombre;
-                variables.CARGO_NUEVO = cargo.nombre;
-            
-            }
-
-            // Construir las modificaciones contractuales del anexo.
-            const modificaciones = {};
-            
-            
             if (esCambioSueldo) {
-            
-                variables.SUELDO_ANTERIOR = sueldoAnterior;
-                variables.SUELDO_NUEVO = sueldoNuevo;
-            
+
+                const sueldoAnterior = Number(
+                    condicionesAnteriores.sueldo
+                );
+
+                if (
+                    !Number.isFinite(sueldoAnterior) ||
+                    sueldoAnterior <= 0
+                ) {
+                    throw new Error(
+                        "El contrato no tiene un sueldo anterior válido."
+                    );
+                }
+
+                if (sueldoAnterior === sueldoNuevo) {
+                    throw new Error(
+                        "El nuevo sueldo debe ser diferente del sueldo vigente."
+                    );
+                }
+
                 modificaciones.sueldo = {
                     anterior: sueldoAnterior,
                     nuevo: sueldoNuevo
                 };
-            
             }
 
-            
-            if (esCambioCargo) {
-            
-                modificaciones.cargo_id = {
-                    anterior: cargoAnteriorId,
-                    nuevo: cargoId
+            if (esRenovacion) {
+
+                const fechaTerminoAnterior =
+                    condicionesAnteriores.fecha_termino ?? null;
+
+                if (fechaTerminoAnterior === fechaTerminoNueva) {
+                    throw new Error(
+                        "La nueva fecha de término debe ser diferente de la fecha vigente."
+                    );
+                }
+
+                modificaciones.fecha_termino = {
+                    anterior: fechaTerminoAnterior,
+                    nuevo: fechaTerminoNueva
                 };
-            
             }
-            
-            
-            if (esTraslado) {
-            
-                modificaciones.obra_id = {
-                    anterior: obraAnteriorId,
-                    nuevo: obraId
+
+            if (esCambioJornada) {
+
+                if (
+                    !condicionesAnteriores.jornada_id ||
+                    String(condicionesAnteriores.jornada_id) === String(jornadaId)
+                ) {
+                    throw new Error(
+                        "La jornada seleccionada ya corresponde a la jornada vigente."
+                    );
+                }
+
+                modificaciones.jornada_id = {
+                    anterior: condicionesAnteriores.jornada_id,
+                    nuevo: jornadaId
                 };
-            
             }
-            
-            
-            // Guardar metadatos de evolución contractual.
-            if (Object.keys(modificaciones).length > 0) {
-            
-                variables._evolucion_contractual = {
-                    tipo_anexo: String(
-                        plantilla.tipo_anexo ?? ""
-                    ).trim().toUpperCase(),
-            
-                    fecha_vigencia: fechaVigencia,
-            
-                    modificaciones
+
+            if (esCambioDistribucion) {
+
+                const distribucionAnterior =
+                    condicionesAnteriores.distribucion_horaria ?? "";
+
+                if (distribucionAnterior === distribucionNueva) {
+                    throw new Error(
+                        "La nueva distribución horaria debe ser diferente de la vigente."
+                    );
+                }
+
+                modificaciones.distribucion_horaria = {
+                    anterior: distribucionAnterior,
+                    nuevo: distribucionNueva
                 };
-            
             }
+
+
+            // -------------------------------------------------
+            // 3.1 Validar coherencia del historial completo
+            // -------------------------------------------------
+            
+            const anexoPropuesto = {
+                id: crypto.randomUUID(),
+                contrato_madre_id: contrato.id,
+                tipo_documento: "ANEXO",
+                variables: {
+                    _evolucion_contractual: {
+                        tipo_anexo: tipoAnexo,
+                        fecha_vigencia: fechaVigencia,
+                        modificaciones
+                    }
+                }
+            };
+            
+            evolucionContractualService.calcularCondicionesVigentes(
+                contrato,
+                [
+                    ...(anexosExistentes ?? []),
+                    anexoPropuesto
+                ],
+                
+                "9999-12-31"
+            );
+
+
+            // -------------------------------------------------
+            // 4. Recuperar entidades contractuales
+            // -------------------------------------------------
+
+            const obraOriginal = contrato.obra_id
+                ? await obrasService.getById(contrato.obra_id)
+                : null;
+
+            const cargoOriginal = contrato.cargo_id
+                ? await cargosService.getById(contrato.cargo_id)
+                : null;
+
+            const obraAnterior = condicionesAnteriores.obra_id
+                ? await obrasService.getById(condicionesAnteriores.obra_id)
+                : null;
+
+            const cargoAnterior = condicionesAnteriores.cargo_id
+                ? await cargosService.getById(condicionesAnteriores.cargo_id)
+                : null;
+
+            const obraNuevaId = esTraslado
+                ? obraId
+                : condicionesAnteriores.obra_id;
+
+            const cargoNuevoId = esCambioCargo
+                ? cargoId
+                : condicionesAnteriores.cargo_id;
+
+            const obraNueva = obraNuevaId
+                ? await obrasService.getById(obraNuevaId)
+                : null;
+
+            const cargoNuevo = cargoNuevoId
+                ? await cargosService.getById(cargoNuevoId)
+                : null;
+
+            const jornadaOriginal = contrato.jornada_id
+                ? await globalService.getTipoJornadaById(contrato.jornada_id)
+                : null;
+
+            const jornadaAnterior = condicionesAnteriores.jornada_id
+                ? await globalService.getTipoJornadaById(
+                    condicionesAnteriores.jornada_id
+                )
+                : null;
+
+            const jornadaNuevaId = esCambioJornada
+                ? jornadaId
+                : condicionesAnteriores.jornada_id;
+
+            const jornadaNueva = jornadaNuevaId
+                ? await globalService.getTipoJornadaById(jornadaNuevaId)
+                : null;
+
+
+            // -------------------------------------------------
+            // 5. Validar entidades recuperadas
+            // -------------------------------------------------
+
+            if (!obraNueva && obraNuevaId) {
+                throw new Error(
+                    "No fue posible recuperar la obra correspondiente al anexo."
+                );
+            }
+
+            if (!cargoNuevo && cargoNuevoId) {
+                throw new Error(
+                    "No fue posible recuperar el cargo correspondiente al anexo."
+                );
+            }
+
+            if (esCambioJornada && !jornadaNueva) {
+                throw new Error(
+                    "No fue posible recuperar la jornada seleccionada."
+                );
+            }
+
+
+            // -------------------------------------------------
+            // 6. Recuperar datos generales
+            // -------------------------------------------------
+
+            const [
+                empresa,
+                trabajador,
+                plantillaCompleta
+            ] = await Promise.all([
+
+                empresasService.getById(contrato.empresa_id),
+
+                workersService.getByIdForDocument(
+                    contrato.worker_id
+                ),
+
+                plantillasDocumentoService.getById(
+                    plantilla.id
+                )
+
+            ]);
+
+            if (!empresa || !trabajador || !plantillaCompleta) {
+                throw new Error(
+                    "No fue posible recuperar todos los antecedentes necesarios para generar el anexo."
+                );
+            }
+
+            const constructora = obraNueva?.constructora_id
+                ? await constructorasService.getById(
+                    obraNueva.constructora_id
+                )
+                : null;
+
+
+            // -------------------------------------------------
+            // 7. Construir estado contractual nuevo
+            // -------------------------------------------------
+
+            const sueldoVigente = esCambioSueldo
+                ? sueldoNuevo
+                : condicionesAnteriores.sueldo;
+
+            const fechaTerminoVigente = esRenovacion
+                ? fechaTerminoNueva
+                : condicionesAnteriores.fecha_termino;
+
+            const jornadaVigente = esCambioJornada
+                ? jornadaNueva
+                : jornadaAnterior;
+
+            const distribucionVigente = esCambioDistribucion
+                ? distribucionNueva
+                : condicionesAnteriores.distribucion_horaria;
+
+            const contratoParaDocumento = {
+
+                ...contrato,
+
+                obra_id: obraNuevaId,
+                cargo_id: cargoNuevoId,
+
+                sueldo: sueldoVigente,
+
+                jornada_id: jornadaNuevaId,
+
+                jornada: jornadaVigente?.nombre ?? "",
+
+                distribucion_horaria: distribucionVigente ?? "",
+
+                fecha_termino: fechaTerminoVigente,
+
+                observaciones,
+
+                tipoDocumento: "ANEXO"
+
+            };
+
+
+            // -------------------------------------------------
+            // 8. Contextos original, anterior y nuevo
+            // -------------------------------------------------
+
+            const contextoContractual = {
+
+                original: {
+
+                    obra: {
+                        id: contrato.obra_id,
+                        nombre: obraOriginal?.nombre ?? ""
+                    },
+
+                    cargo: {
+                        id: contrato.cargo_id,
+                        nombre: cargoOriginal?.nombre ?? ""
+                    },
+
+                    contrato: {
+                        sueldo: contrato.sueldo,
+                        jornada: jornadaOriginal?.nombre ?? "",
+                        distribucion_horaria:
+                            contrato.distribucion_horaria ?? "",
+                        fecha_termino:
+                            contrato.fecha_termino ?? null
+                    }
+
+                },
+
+                anterior: {
+
+                    obra: {
+                        id: condicionesAnteriores.obra_id,
+                        nombre: obraAnterior?.nombre ?? ""
+                    },
+
+                    cargo: {
+                        id: condicionesAnteriores.cargo_id,
+                        nombre: cargoAnterior?.nombre ?? ""
+                    },
+
+                    contrato: {
+                        sueldo: condicionesAnteriores.sueldo,
+                        jornada: jornadaAnterior?.nombre ?? "",
+                        distribucion_horaria:
+                            condicionesAnteriores.distribucion_horaria ?? "",
+                        fecha_termino:
+                            condicionesAnteriores.fecha_termino ?? null
+                    }
+
+                },
+
+                nuevo: {
+
+                    obra: {
+                        id: obraNuevaId,
+                        nombre: obraNueva?.nombre ?? ""
+                    },
+
+                    cargo: {
+                        id: cargoNuevoId,
+                        nombre: cargoNuevo?.nombre ?? ""
+                    },
+
+                    contrato: {
+                        sueldo: sueldoVigente,
+                        jornada: jornadaVigente?.nombre ?? "",
+                        distribucion_horaria:
+                            distribucionVigente ?? "",
+                        fecha_termino:
+                            fechaTerminoVigente ?? null
+                    }
+
+                }
+
+            };
+
+
+            // -------------------------------------------------
+            // 9. Construir variables documentales
+            // -------------------------------------------------
+
+            const datosDocumento = {
+
+                empresa,
+
+                constructora,
+
+                trabajador,
+
+                obra: obraNueva,
+
+                cargo: cargoNuevo,
+
+                contrato: contratoParaDocumento,
+
+                fechaVigencia,
+
+                tipoDocumento: "ANEXO",
+
+                contextoContractual
+
+            };
+
+            const variables = construirVariables(datosDocumento);
+
+            variables.NUMERO_CONTRATO =
+                contrato.numero_contrato ?? "";
+
+            variables._evolucion_contractual = {
+
+                tipo_anexo: tipoAnexo,
+
+                fecha_vigencia: fechaVigencia,
+
+                modificaciones
+
+            };
+
+
+            // -------------------------------------------------
+            // 10. Reemplazar variables de plantilla
+            // -------------------------------------------------
 
             const contenidoHtml = reemplazarVariables(
                 plantillaCompleta.contenido,
                 variables
             );
 
-            if (!contenidoHtml.trim()) {
+            if (!contenidoHtml?.trim()) {
                 throw new Error(
                     "La plantilla no generó contenido. Revisa su campo contenido."
                 );
             }
 
-           // Preparar el PDF para revisión, sin guardar todavía el anexo.
 
-            // Obtener la URL del logo de la empresa, si existe.
-            const logoUrl = empresa?.logo_path
+            // -------------------------------------------------
+            // 11. Preparar PDF de vista previa
+            // -------------------------------------------------
+
+            const logoUrl = empresa.logo_path
                 ? await storageService.createSignedUrlLogo(
                     empresa.logo_path
                 )
                 : null;
-            
-            // Construir el HTML definitivo.
+
             const documentoPdfHtml = await construirDocumentoHtml(
                 contenidoHtml,
                 logoUrl,
                 variables.NOMBRE_EMPRESA ?? "",
                 "ANEXO DE CONTRATO DE TRABAJO"
             );
-            
-            // Solicitar el PDF a la API.
+
             const response = await fetch(
                 "https://api.cubika.cl/api/pdf",
                 {
@@ -3837,84 +4196,107 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                     })
                 }
             );
-            
+
             if (!response.ok) {
+
                 const detalle = await response.text();
-            
+
                 throw new Error(
                     `Error generando PDF (${response.status}): ${detalle}`
                 );
+
             }
-            
+
             const pdfBlob = await response.blob();
-            
+
             if (!pdfBlob.size) {
                 throw new Error("La API devolvió un PDF vacío.");
             }
-            
-            // Conservar todos los datos para la confirmación posterior.
+
+
+            // -------------------------------------------------
+            // 12. Conservar documento pendiente
+            // -------------------------------------------------
+
             anexoPendiente = {
-                empresa,
-                obraId,
+
                 observaciones,
+
                 contenidoHtml,
+
                 variables,
+
                 pdfBlob
+
             };
-            
-            // Mostrar el PDF en el visor.
+
             if (pdfPreviewUrl) {
                 URL.revokeObjectURL(pdfPreviewUrl);
             }
-            
+
             pdfPreviewUrl = URL.createObjectURL(pdfBlob);
+
             visorPdf.src = pdfPreviewUrl;
-            
-            // Cambiar a la segunda etapa.
+
             formularioContenido.hidden = true;
             vistaPrevia.hidden = false;
-            
+
             botonGenerar.hidden = true;
             botonVolver.hidden = false;
             botonConfirmar.hidden = false;
-            
-            overlay.querySelector(".cubika-modal-header p").textContent =
+
+            overlay.querySelector(
+                ".cubika-modal-header p"
+            ).textContent =
                 "Revisa el documento antes de confirmar su generación.";
-            
-            return;
-            
 
         } catch (error) {
-            console.error("Error al preparar la vista previa del anexo:", error);
-        
+
+            console.error(
+                "Error al preparar la vista previa del anexo:",
+                error
+            );
+
             alert(
                 "No fue posible preparar el documento. " +
                 (error.message ?? "Revisa la consola para más detalles.")
             );
-        
+
             botonGenerar.disabled = false;
             botonGenerar.textContent = "Vista previa del anexo";
+
         }
+
     });
 
-        
-            botonVolver.addEventListener("click", () => {
-        
-            vistaPrevia.hidden = true;
-            formularioContenido.hidden = false;
-        
-            botonVolver.hidden = true;
-            botonConfirmar.hidden = true;
-        
-            botonGenerar.hidden = false;
-            botonGenerar.disabled = false;
-            botonGenerar.textContent = "Actualizar vista previa";
-        
-            overlay.querySelector(".cubika-modal-header p").textContent =
-                "Completa los antecedentes necesarios para generar el documento.";
-        
-        });
 
+    // =====================================================
+    // VOLVER A EDITAR
+    // =====================================================
+
+    botonVolver.addEventListener("click", () => {
+
+        vistaPrevia.hidden = true;
+        formularioContenido.hidden = false;
+
+        botonVolver.hidden = true;
+        botonConfirmar.hidden = true;
+
+        botonGenerar.hidden = false;
+        botonGenerar.disabled = false;
+        botonGenerar.textContent = "Actualizar vista previa";
+
+        overlay.querySelector(
+            ".cubika-modal-header p"
+        ).textContent =
+            "Completa los antecedentes necesarios para generar el documento.";
+
+    });
+
+
+    // =====================================================
+    // CONFIRMAR GENERACIÓN
+    // =====================================================
 
     botonConfirmar.addEventListener("click", async () => {
 
@@ -3922,156 +4304,211 @@ async function abrirFormularioAnexo(contrato, plantilla) {
             alert("No existe un documento preparado para generar.");
             return;
         }
-    
+
         botonConfirmar.disabled = true;
         botonConfirmar.textContent = "Guardando anexo...";
-    
+
         try {
-    
+
             const {
-                empresa,
-                obraId,
                 observaciones,
                 contenidoHtml,
                 variables,
                 pdfBlob
             } = anexoPendiente;
-    
+
+
             // 1. Obtener número y estado definitivo.
-            const [numeroAnexo, estadoGenerado] = await Promise.all([
+
+            const [
+                numeroAnexo,
+                estadoGenerado
+            ] = await Promise.all([
+
                 documentNumberService.generarNumeroDocumento(
                     contrato.cliente_id,
                     "ANX"
                 ),
+
                 estadosContratoService.getByCodigo("GENERADO")
+
             ]);
-    
+
             if (!estadoGenerado?.id) {
                 throw new Error(
-                    "No se encontró el estado GENERADO en estados_contrato."
+                    "No se encontró el estado GENERADO en estados_contratos."
                 );
             }
-    
-            // 2. Construir el registro del anexo.
+
+
+            // 2. Registrar el anexo conservando
+            //    los datos originales del contrato madre.
+
             const registroAnexo = {
+
                 cliente_id: contrato.cliente_id,
+
                 worker_id: contrato.worker_id,
+
                 empresa_id: contrato.empresa_id,
-                obra_id: obraId,
+
+                obra_id: contrato.obra_id,
+
                 cargo_id: contrato.cargo_id,
+
                 plantilla_id: plantilla.id,
+
                 numero_contrato: numeroAnexo,
-    
+
                 fecha_inicio: contrato.fecha_inicio,
+
                 fecha_termino: contrato.fecha_termino,
+
                 sueldo: contrato.sueldo,
+
                 jornada_id: contrato.jornada_id,
-                distribucion_horaria: contrato.distribucion_horaria,
+
+                distribucion_horaria:
+                    contrato.distribucion_horaria,
+
                 causal_termino: contrato.causal_termino,
-    
+
                 observaciones,
+
                 contenido_html: contenidoHtml,
+
                 variables,
-    
+
                 estado_id: estadoGenerado.id,
+
                 tipo_documento: "ANEXO",
+
                 contrato_madre_id: contrato.id
+
             };
-    
-            // 3. Crear el registro en Supabase.
-            const anexoCreado = await contratosGeneradosService.create(
-                registroAnexo
-            );
-    
+
+
+            // 3. Crear registro en Supabase.
+
+            const anexoCreado =
+                await contratosGeneradosService.create(
+                    registroAnexo
+                );
+
             if (!anexoCreado?.id) {
                 throw new Error(
                     "El anexo se guardó, pero no se obtuvo su ID."
                 );
             }
-    
-            // 4. Subir exactamente el PDF que el usuario revisó.
+
+
+            // 4. Subir exactamente el PDF revisado.
+
             const upload = await storageService.uploadContrato({
+
                 empresaId: anexoCreado.empresa_id,
+
                 workerId: anexoCreado.worker_id,
+
                 contratoId: anexoCreado.id,
+
                 pdfBlob,
+
                 nombreArchivo: "anexo.pdf"
+
             });
-    
+
             await contratosGeneradosService.actualizarPdf(
                 anexoCreado.id,
                 upload.path
             );
-    
-            // 5. Registrar el evento documental.
+
+
+            // 5. Registrar evento documental.
+
             try {
-    
+
                 await documentosGeneradosEventosService.registrarGeneracion({
+
                     cliente_id: contrato.cliente_id,
+
                     lote_id: crypto.randomUUID(),
-    
-                    // El evento apunta al contrato original.
+
                     contrato_id: contrato.id,
-    
+
                     plantilla_id: plantilla.id,
+
                     empresa_id: contrato.empresa_id,
+
                     worker_id: contrato.worker_id,
-    
+
                     tipo_documento: "ANEXO",
-                    nombre_documento: `Anexo ${numeroAnexo} - ${plantilla.nombre}`
+
+                    nombre_documento:
+                        `Anexo ${numeroAnexo} - ${plantilla.nombre}`
+
                 });
-    
+
             } catch (error) {
-    
+
                 console.error(
                     "No fue posible registrar el evento documental:",
                     error
                 );
-    
+
             }
-    
-            // 6. Descargar el PDF aprobado.
+
+
+            // 6. Descargar PDF aprobado.
+
             const downloadUrl = URL.createObjectURL(pdfBlob);
+
             const link = document.createElement("a");
-    
+
             link.href = downloadUrl;
+
             link.download = `anexo-${numeroAnexo}.pdf`;
-    
+
             document.body.appendChild(link);
+
             link.click();
+
             link.remove();
-    
+
             setTimeout(() => {
                 URL.revokeObjectURL(downloadUrl);
             }, 1000);
-    
-            // 7. Cerrar el modal de generación.
+
+
+            // 7. Cerrar y actualizar.
+
             cerrar();
-    
-            // 8. Mostrar confirmación.
+
             mostrarConfirmacionAnexo(numeroAnexo);
-    
-            // 9. Actualizar el listado.
+
             await cargarContratosGenerados(true);
-    
+
         } catch (error) {
-    
-            console.error("Error al generar el anexo:", error);
-    
+
+            console.error(
+                "Error al generar el anexo:",
+                error
+            );
+
             alert(
                 "No fue posible completar la generación del anexo. " +
                 (error.message ?? "Revisa la consola para más detalles.")
             );
-    
+
             botonConfirmar.disabled = false;
             botonConfirmar.textContent = "Generar anexo";
-    
+
         }
-    
+
     });
-            
-    
+
 }
+
 
 
 
