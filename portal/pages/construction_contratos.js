@@ -3224,12 +3224,12 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                     Causal de término de asignación
                 </label>
 
-                <textarea
+                <input
+                    type="text"
                     id="anexoCausalTerminoObra"
                     class="cubika-input"
-                    rows="3"
                     placeholder="Ej.: Término de Grano Fino – Torre 5"
-                ></textarea>
+                >
             </div>
 
         </div>
@@ -3361,7 +3361,6 @@ async function abrirFormularioAnexo(contrato, plantilla) {
 
                         <div class="anexo-seccion-header">
                             <h3>Datos del anexo</h3>
-                            <p>Completa los antecedentes necesarios para preparar el documento.</p>
                         </div>
 
                         <div class="anexo-form-grid">
@@ -3384,7 +3383,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                                     type="text"
                                     id="anexoObservaciones"
                                     class="cubika-input"
-                                    placeholder="Observaciones del anexo"
+                                    placeholder="(Opcional)"
                                 >
                             </div>
 
