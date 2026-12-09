@@ -3118,12 +3118,19 @@ async function abrirFormularioAnexo(contrato, plantilla) {
         TRASLADO: ["obra_id"],
         CAMBIO_CARGO: ["cargo_id"],
         CAMBIO_SUELDO: ["sueldo"],
-        RENOVACION: ["fecha_termino"],
+    
+        RENOVACION: [
+            "tipo_contrato_id",
+            "fecha_termino",
+            "causal_termino"
+        ],
+    
         CAMBIO_JORNADA: [
             "jornada_id",
             "distribucion_horaria"
         ]
     };
+    
 
     const camposPermitidos = modalidades[tipoAnexo];
 
@@ -3153,7 +3160,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
     const esTraslado = camposModificables.includes("obra_id");
     const esCambioCargo = camposModificables.includes("cargo_id");
     const esCambioSueldo = camposModificables.includes("sueldo");
-    const esRenovacion = camposModificables.includes("fecha_termino");
+    const esRenovacion = tipoAnexo === "RENOVACION";
     const esCambioJornada = camposModificables.includes("jornada_id");
     const esCambioDistribucion = camposModificables.includes(
         "distribucion_horaria"
