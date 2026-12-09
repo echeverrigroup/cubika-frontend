@@ -3456,6 +3456,12 @@ async function abrirFormularioAnexo(contrato, plantilla) {
 
     document.body.appendChild(overlay);
 
+    
+    const botonGenerar = overlay.querySelector(
+        "#continuarFormularioAnexo"
+    );
+
+
     // Control opcional de término de asignación a obra.
     if (esTraslado) {
     
@@ -3483,10 +3489,6 @@ async function abrirFormularioAnexo(contrato, plantilla) {
     
     }
 
-    
-    const botonGenerar = overlay.querySelector(
-        "#continuarFormularioAnexo"
-    );
 
     const botonConfirmar = overlay.querySelector(
         "#confirmarGeneracionAnexo"
