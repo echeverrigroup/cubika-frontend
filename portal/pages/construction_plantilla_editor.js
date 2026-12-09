@@ -357,6 +357,30 @@ export async function renderConstructionPlantillaEditor(id = null) {
             `).join("")}
     
         </select>
+
+        <div
+            id="detalleTipoAnexo"
+            style="
+                margin-top:12px;
+                padding:12px 14px;
+                border-radius:8px;
+                background:rgba(0,120,160,0.06);
+                display:none;
+            "
+        >
+    
+            <strong id="descripcionTipoAnexo"></strong>
+    
+            <p style="margin:8px 0 4px;">
+                Condiciones contractuales que modificará:
+            </p>
+    
+            <ul
+                id="camposTipoAnexo"
+                style="margin:0; padding-left:20px;"
+            ></ul>
+    
+        </div>
     
     </div>
 
