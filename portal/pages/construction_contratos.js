@@ -1778,6 +1778,7 @@ function abrirDetalleContrato(contratoId) {
                             <circle cx="17" cy="16" r="4.25" />
                             <path d="M17 13.8v2.45l1.65 1" />
                         </svg>
+                        Historial
                     </button>
                 </div>
 
