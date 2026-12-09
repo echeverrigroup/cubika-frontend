@@ -5423,7 +5423,7 @@ align-self: flex-start;
 /* Historial contractual: botón iconográfico compacto alineado con Anexo y Finiquitar */
 .btn-detalle-historial {
     display: inline-flex;
-    flex: 0 0 38px;
+    
     align-items: center;
     justify-content: center;
     width: 68px;
