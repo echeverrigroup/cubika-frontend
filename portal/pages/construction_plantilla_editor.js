@@ -370,6 +370,15 @@ export async function renderConstructionPlantillaEditor(id = null) {
         >
 
         <strong id="descripcionTipoAnexo"></strong>
+
+            <p style="margin:8px 0 4px;">
+                Condiciones contractuales que modificará:
+            </p>
+    
+            <ul
+                id="camposTipoAnexo"
+                style="margin:0; padding-left:20px;"
+            ></ul>
     
         </div>
 
