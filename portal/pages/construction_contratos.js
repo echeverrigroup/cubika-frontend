@@ -89,6 +89,12 @@ import {
 } from "../services/documentosGeneradosEventosService.js";
 
 
+import {
+    tiposContratoService
+}
+from "../services/tiposContratoService.js";
+
+
 import { supabase }
 from "../../js/supabaseClient.js";
 
