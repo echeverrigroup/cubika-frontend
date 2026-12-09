@@ -3198,38 +3198,54 @@ async function abrirFormularioAnexo(contrato, plantilla) {
 
     if (esTraslado) {
     camposHtml.push(`
-        <div class="form-group" style="grid-column: 1 / -1;">
+        <div
+            class="form-group"
+            style="grid-column: 1 / -1;"
+        >
 
-            <label
+            <div
                 style="
                     display:flex;
                     align-items:center;
-                    gap:9px;
-                    cursor:pointer;
+                    gap:18px;
+                    flex-wrap:wrap;
                 "
             >
-                <input
-                    type="checkbox"
-                    id="anexoIncluirTerminoObra"
-                >
-                Incluir Término de Obra
-            </label>
 
-            <div
-                id="anexoCausalTerminoObraContenedor"
-                hidden
-                style="margin-top:12px;"
-            >
-                <label for="anexoCausalTerminoObra">
-                    Causal de término de asignación
+                <label
+                    style="
+                        display:flex;
+                        align-items:center;
+                        gap:9px;
+                        cursor:pointer;
+                        white-space:nowrap;
+                        margin:0;
+                    "
+                >
+                    <input
+                        type="checkbox"
+                        id="anexoIncluirTerminoObra"
+                    >
+                    Incluir Término de Obra
                 </label>
 
-                <input
-                    type="text"
-                    id="anexoCausalTerminoObra"
-                    class="cubika-input"
-                    placeholder="Ej.: Término de Grano Fino – Torre 5"
+                <div
+                    id="anexoCausalTerminoObraContenedor"
+                    style="
+                        flex:1;
+                        min-width:260px;
+                        display:none;
+                    "
                 >
+                    <input
+                        type="text"
+                        id="anexoCausalTerminoObra"
+                        class="cubika-input"
+                        placeholder="Ej.: Término de Grano Fino – Torre 5"
+                        aria-label="Causal de término de asignación"
+                    >
+                </div>
+
             </div>
 
         </div>
@@ -3477,13 +3493,14 @@ async function abrirFormularioAnexo(contrato, plantilla) {
         );
     
         checkboxTerminoObra.addEventListener("change", () => {
-    
-            contenedorCausal.hidden = !checkboxTerminoObra.checked;
-    
+        
+            contenedorCausal.style.display =
+                checkboxTerminoObra.checked ? "block" : "none";
+        
             if (!checkboxTerminoObra.checked) {
                 campoCausal.value = "";
             }
-    
+        
         });
     
     }
