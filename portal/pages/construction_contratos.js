@@ -1748,7 +1748,6 @@ function abrirDetalleContrato(contratoId) {
                                     class="btn-detalle-anexo"
                                     data-accion-detalle="anexo"
                                 >
-                                    <span class="btn-detalle-icono">+</span>
                                     Añadir Anexo
                                 </button>
             
