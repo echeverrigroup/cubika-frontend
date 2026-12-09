@@ -368,9 +368,11 @@ export async function renderConstructionPlantillaEditor(id = null) {
                 display:none;
             "
         >
+
+        <strong id="descripcionTipoAnexo"></strong>
     
         </div>
-    
+
     </div>
 
     
