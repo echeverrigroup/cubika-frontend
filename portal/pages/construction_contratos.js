@@ -3390,7 +3390,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
             
                 <div
                     id="anexoSinFechaTermino"
-                    class="cubika-input"
+                    class="input"
                     style="
                         display:none;
                         background:#f5f7f9;
