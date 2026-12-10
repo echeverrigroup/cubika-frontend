@@ -78,6 +78,70 @@ export const storageService = {
     },
 
 
+    
+    async uploadFirmaRepresentante({ empresaId, imagen }) {
+
+        if (!empresaId)
+            throw new Error("Falta empresaId.");
+
+        if (!imagen)
+            throw new Error("Debes seleccionar una firma.");
+
+        if (!["image/jpeg", "image/jpg"].includes(imagen.type))
+            throw new Error("La firma debe estar en formato JPG.");
+
+        const path = `${empresaId}/firma_representante.jpg`;
+
+        const { data, error } = await supabase
+            .storage
+            .from("logos_empresas")
+            .upload(path, imagen, {
+                contentType: "image/jpeg",
+                upsert: true
+            });
+
+        if (error)
+            throw error;
+
+        return { path: data.path };
+    },
+
+
+    async createSignedUrlFirmaRepresentante(path, expiresIn = 3600) {
+
+        if (!path)
+            throw new Error("Falta la ruta de la firma.");
+
+        const { data, error } = await supabase
+            .storage
+            .from("logos_empresas")
+            .createSignedUrl(path, expiresIn);
+
+        if (error)
+            throw error;
+
+        return data.signedUrl;
+    },
+
+
+    async removeFirmaRepresentante(path) {
+
+        if (!path)
+            throw new Error("Falta la ruta de la firma.");
+
+        const { error } = await supabase
+            .storage
+            .from("logos_empresas")
+            .remove([path]);
+
+        if (error)
+            throw error;
+
+        return true;
+    },
+
+
+
     async downloadArchivo(path) {
 
         if (!path)
