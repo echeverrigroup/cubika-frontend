@@ -2658,6 +2658,7 @@ if (tituloOriginal) {
     break-inside: avoid;
     white-space: normal;
     overflow-wrap: anywhere;
+    margin-bottom: 0;
 }
 
 .firma-espacio {
@@ -2680,6 +2681,7 @@ if (tituloOriginal) {
 
 .firma-cargo {
     margin-top: 3px;
+    margin-bottom: 0;
     font-size: 12px;
     line-height: 1.4;
 }
