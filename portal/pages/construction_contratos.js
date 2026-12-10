@@ -3019,11 +3019,36 @@ async function generarComplementoDesdeContrato(contrato, plantilla) {
                     contrato
                 );
 
+            // Obtener los datos de la empresa mandante.
+            const empresa = await empresasService.getById(
+                contrato.empresa_id
+            );
+            
+            if (!empresa) {
+                throw new Error(
+                    "No fue posible obtener los datos de la empresa mandante."
+                );
+            }
+            
+            // Obtener URL firmada del logo, si la empresa tiene uno.
+            let logoUrl = null;
+            
+            if (empresa.logo_path) {
+                logoUrl = await storageService.createSignedUrlLogo(
+                    empresa.logo_path
+                );
+            }
+            
+            // Construir documento con el membrete correspondiente.
             const htmlComplementario =
                 await construirDocumentoHtml(
-                    documentoComplementario.contenidoHtml
+                    documentoComplementario.contenidoHtml,
+                    logoUrl,
+                    empresa.nombre ?? "",
+                    "COMPLEMENTO"
                 );
 
+            
             const response = await fetch(
                 "https://api.cubika.cl/api/pdf",
                 {
