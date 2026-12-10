@@ -2242,6 +2242,72 @@ export function procesarVariablesFirma(contenido) {
 
 
 
+async function obtenerFirmaRepresentanteDataUrl(empresa) {
+
+    const firmaPath = empresa?.firma_representante_path;
+
+    // Si el mandante no tiene firma registrada,
+    // se conserva el espacio de firma vacío.
+    if (!firmaPath) {
+        return null;
+    }
+
+    const signedUrl =
+        await storageService.createSignedUrlFirmaRepresentante(
+            firmaPath
+        );
+
+    const response = await fetch(signedUrl);
+
+    if (!response.ok) {
+        throw new Error(
+            "No fue posible descargar la firma del representante legal."
+        );
+    }
+
+    const blob = await response.blob();
+
+    return await new Promise((resolve, reject) => {
+
+        const reader = new FileReader();
+
+        reader.onload = () => resolve(reader.result);
+
+        reader.onerror = () => reject(
+            new Error("No fue posible convertir la firma a Base64.")
+        );
+
+        reader.readAsDataURL(blob);
+
+    });
+}
+
+
+
+
+function insertarImagenFirmaEmpleador(contenido, firmaDataUrl) {
+
+    if (!firmaDataUrl) {
+        return contenido;
+    }
+
+    const imagenHtml = `
+        <img
+            src="${firmaDataUrl}"
+            alt="Firma representante legal"
+            class="firma-imagen-empleador"
+        >
+    `;
+
+    return contenido.replace(
+        /(<div class="firma-bloque firma-empleador">[\s\S]*?<div class="firma-espacio">)(<\/div>)/,
+        `$1${imagenHtml}$2`
+    );
+}
+
+
+
+
 async function construirContrato() {
 
     const empresa =
@@ -2321,16 +2387,29 @@ async function construirContrato() {
     }
 
     
-        const contenidoConFirmas =
-            procesarVariablesFirma(
-                plantilla.contenido
-            );
         
-        const contenidoHtml =
-            reemplazarVariables(
-                contenidoConFirmas,
-                variables
-            );
+    const contenidoConFirmas =
+        procesarVariablesFirma(
+            plantilla.contenido
+        );
+    
+    let contenidoHtml =
+        reemplazarVariables(
+            contenidoConFirmas,
+            variables
+        );
+    
+    // Obtener firma del representante legal del mandante.
+    const firmaRepresentante =
+        await obtenerFirmaRepresentanteDataUrl(empresa);
+    
+    // Insertar imagen en el bloque de firma del empleador.
+    contenidoHtml =
+        insertarImagenFirmaEmpleador(
+            contenidoHtml,
+            firmaRepresentante
+        );
+    
 
 
     
@@ -2665,6 +2744,23 @@ if (tituloOriginal) {
     height: 32px;
     border-bottom: 1px solid #9CA3AF;
     margin: 0 8px 8px;
+}
+
+.firma-espacio {
+    position: relative;
+}
+
+.firma-imagen-empleador {
+    position: absolute;
+    bottom: 1px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: block;
+    max-width: 100%;
+    max-height: 30px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
 }
 
 .firma-nombre {
