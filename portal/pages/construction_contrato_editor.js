@@ -2378,8 +2378,10 @@ async function obtenerDocumentPrintCss() {
 export async function construirDocumentoHtml(
     contenido,
     logoUrl = null,
-    nombreEmpresa = ""
+    nombreEmpresa = "",
+    tipoDocumento = "CONTRATO"
 ) {
+    
     const css = await obtenerDocumentPrintCss();
     const parser = new DOMParser();
 
@@ -2392,63 +2394,104 @@ export async function construirDocumentoHtml(
         "#contenido-plantilla"
     );
 
-    const tituloTexto = "CONTRATO DE TRABAJO";
+    const titulosDocumentales = {
+        CONTRATO: "CONTRATO DE TRABAJO",
+        ANEXO: "ANEXO DE CONTRATO",
+        COMPLEMENTO: "COMPLEMENTO DE CONTRATO",
+        CERTIFICADO: "DOCUMENTO INFORMATIVO",
+        FINIQUITO: "FINIQUITO LABORAL"
+    };
+    
+    const tipoDocumentoNormalizado = String(
+        tipoDocumento ?? "CONTRATO"
+    ).trim().toUpperCase();
+    
+    const titulosDocumentales = {
+    CONTRATO: "CONTRATO DE TRABAJO",
+    ANEXO: "ANEXO DE CONTRATO",
+    COMPLEMENTO: "COMPLEMENTO DE CONTRATO",
+    CERTIFICADO: "DOCUMENTO INFORMATIVO",
+    FINIQUITO: "FINIQUITO LABORAL"
+};
 
-    const normalizarTexto = texto =>
-        texto.replace(/\s+/g, " ").trim().toUpperCase();
+const tipoDocumentoNormalizado = String(
+    tipoDocumento ?? "CONTRATO"
+).trim().toUpperCase();
 
-    // Buscar el bloque más externo que contenga exclusivamente
-    // el título. Así se elimina también si está dentro de un <p>,
-    // <div>, <h1> o estructura equivalente.
-    const candidatos = Array.from(
-        contenedor.querySelectorAll(
-            "h1, h2, h3, h4, p, div, span, strong, b"
-        )
-    );
+const tituloTexto =
+    titulosDocumentales[tipoDocumentoNormalizado] ??
+    titulosDocumentales.CONTRATO;
 
-    const tituloOriginal = candidatos.find(elemento =>
-        normalizarTexto(elemento.textContent) === tituloTexto &&
-        !Array.from(elemento.children).some(hijo =>
-            normalizarTexto(hijo.textContent) !== tituloTexto
-        )
-    );
+const normalizarTexto = texto =>
+    texto.replace(/\s+/g, " ").trim().toUpperCase();
 
-    if (tituloOriginal) {
-        // Subir hasta el bloque que se puede retirar sin borrar
-        // el contenedor principal de la plantilla.
-        let bloqueTitulo = tituloOriginal;
+const titulosReconocidos = Object.values(titulosDocumentales);
 
-        while (
-            bloqueTitulo.parentElement &&
-            bloqueTitulo.parentElement !== contenedor &&
+// Buscar el título propio de la plantilla y retirarlo,
+// porque el membrete ya lo mostrará.
+const candidatos = Array.from(
+    contenedor.querySelectorAll(
+        "h1, h2, h3, h4, p, div, span, strong, b"
+    )
+);
+
+const tituloOriginal = candidatos.find(elemento =>
+    titulosReconocidos.includes(
+        normalizarTexto(elemento.textContent)
+    ) &&
+    !Array.from(elemento.children).some(hijo =>
+        normalizarTexto(hijo.textContent) !==
+        normalizarTexto(elemento.textContent)
+    )
+);
+
+if (tituloOriginal) {
+    let bloqueTitulo = tituloOriginal;
+
+    while (
+        bloqueTitulo.parentElement &&
+        bloqueTitulo.parentElement !== contenedor &&
+        titulosReconocidos.includes(
             normalizarTexto(
                 bloqueTitulo.parentElement.textContent
-            ) === tituloTexto
-        ) {
-            bloqueTitulo = bloqueTitulo.parentElement;
-        }
-
-        bloqueTitulo.remove();
-    } else {
-        // Alternativa para plantillas cuyo título es texto plano.
-        const primerTexto = Array.from(contenedor.childNodes).find(
-            nodo =>
-                nodo.nodeType === Node.TEXT_NODE &&
-                nodo.textContent.trim()
-        );
-
-        if (
-            primerTexto &&
-            normalizarTexto(primerTexto.textContent).startsWith(
-                tituloTexto
             )
-        ) {
-            primerTexto.textContent =
-                primerTexto.textContent
-                    .replace(/^\s*CONTRATO\s+DE\s+TRABAJO/i, "");
-        }
+        )
+    ) {
+        bloqueTitulo = bloqueTitulo.parentElement;
     }
 
+    bloqueTitulo.remove();
+
+} else {
+    // Alternativa para plantillas cuyo título es texto plano.
+    const primerTexto = Array.from(contenedor.childNodes).find(
+        nodo =>
+            nodo.nodeType === Node.TEXT_NODE &&
+            nodo.textContent.trim()
+    );
+
+    if (primerTexto) {
+        const tituloEncontrado = titulosReconocidos.find(titulo =>
+            normalizarTexto(primerTexto.textContent)
+                .startsWith(titulo)
+        );
+
+        if (tituloEncontrado) {
+            const expresion = new RegExp(
+                "^\\s*" + tituloEncontrado.replace(
+                    /[.*+?^${}()|[\]\\]/g,
+                    "\\$&"
+                ),
+                "i"
+            );
+
+            primerTexto.textContent =
+                primerTexto.textContent.replace(expresion, "");
+        }
+    }
+}
+
+    
     // Limpiar saltos de línea y bloques vacíos al comienzo.
    
     // Eliminar únicamente espacios, saltos de línea y <br>
@@ -3704,7 +3747,8 @@ async function mostrarModalSeleccionDocumentos(
                 const documentoHtml = await construirDocumentoHtml(
                     contratoGenerado.contenido_html,
                     logoUrl,
-                    contratoGenerado.variables?.NOMBRE_EMPRESA ?? ""
+                    contratoGenerado.variables?.NOMBRE_EMPRESA ?? "",
+                    "CONTRATO"
                 );
         
                 const responseContrato =
@@ -3791,9 +3835,13 @@ async function mostrarModalSeleccionDocumentos(
                 
                         const htmlComplementario =
                             await construirDocumentoHtml(
-                                documentoComplementario.contenidoHtml
+                                documentoComplementario.contenidoHtml,
+                                logoUrl,
+                                contratoGenerado.variables?.NOMBRE_EMPRESA ?? "",
+                                "COMPLEMENTO"
                             );
-                
+
+                        
                         const responseComplementario =
                             await fetch(
                                 "https://api.cubika.cl/api/pdf",
