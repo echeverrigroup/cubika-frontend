@@ -2643,7 +2643,7 @@ if (tituloOriginal) {
     align-items: flex-start;
     gap: 32px;
     width: 100%;
-    margin: 36px 0 16px;
+    margin-top: 5px;
     page-break-inside: avoid;
     break-inside: avoid;
     margin-bottom: 0;
