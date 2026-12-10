@@ -14,7 +14,9 @@ const CAMPOS_EVOLUTIVOS = [
     "sueldo",
     "jornada_id",
     "distribucion_horaria",
-    "fecha_termino"
+    "tipo_contrato_id",
+    "fecha_termino",
+    "causal_termino"
 ];
 
 
@@ -39,6 +41,7 @@ function esFechaValida(fecha) {
 }
 
 
+
 function obtenerCondicionesIniciales(contrato) {
 
     return {
@@ -56,9 +59,17 @@ function obtenerCondicionesIniciales(contrato) {
         distribucion_horaria:
             contrato.distribucion_horaria ?? null,
 
-        fecha_inicio: contrato.fecha_inicio ?? null,
+        tipo_contrato_id:
+            contrato.tipo_contrato_id ?? null,
 
-        fecha_termino: contrato.fecha_termino ?? null
+        fecha_inicio:
+            contrato.fecha_inicio ?? null,
+
+        fecha_termino:
+            contrato.fecha_termino ?? null,
+
+        causal_termino:
+            contrato.causal_termino ?? null
 
     };
 }
@@ -405,6 +416,34 @@ export const evolucionContractualService = {
                 }
 
 
+                // =========================================
+                // TIPO DE CONTRATO
+                // =========================================
+                
+                if (campo === "tipo_contrato_id") {
+                
+                    if (!valorAnterior || !valorNuevo) {
+                        throw new Error(
+                            `El anexo ${numeroDocumento} contiene identificadores de tipo de contrato inválidos.`
+                        );
+                    }
+                
+                    if (
+                        String(condiciones.tipo_contrato_id) !==
+                        String(valorAnterior)
+                    ) {
+                        throw new Error(
+                            `Existe una inconsistencia en el tipo de contrato del anexo ${numeroDocumento}.`
+                        );
+                    }
+                
+                    condiciones.tipo_contrato_id = valorNuevo;
+                
+                    continue;
+                }
+                
+
+
                 // FECHA DE TÉRMINO
                 // Permite que el contrato original no tenga fecha.
 
@@ -452,6 +491,42 @@ export const evolucionContractualService = {
 
                     condiciones.fecha_termino = nuevo;
 
+                    continue;
+                }
+
+
+                // =========================================
+                // CONDICIÓN DE TÉRMINO
+                // Permite establecer, modificar o eliminar
+                // la condición contractual anterior.
+                // =========================================
+                
+                if (campo === "causal_termino") {
+                
+                    const anterior =
+                        valorAnterior == null || valorAnterior === ""
+                            ? null
+                            : String(valorAnterior);
+                
+                    const nuevo =
+                        valorNuevo == null || valorNuevo === ""
+                            ? null
+                            : String(valorNuevo);
+                
+                    const condicionActual =
+                        condiciones.causal_termino == null ||
+                        condiciones.causal_termino === ""
+                            ? null
+                            : String(condiciones.causal_termino);
+                
+                    if (condicionActual !== anterior) {
+                        throw new Error(
+                            `Existe una inconsistencia en la condición de término del anexo ${numeroDocumento}.`
+                        );
+                    }
+                
+                    condiciones.causal_termino = nuevo;
+                
                     continue;
                 }
 
