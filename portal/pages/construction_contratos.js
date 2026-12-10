@@ -4029,9 +4029,25 @@ if (esTraslado) {
             ? Number(overlay.querySelector("#anexoSueldo")?.value)
             : null;
 
-        const fechaTerminoNueva = esRenovacion
-            ? overlay.querySelector("#anexoFechaTermino")?.value
+        
+        const tipoContratoNuevoId = esRenovacion
+            ? overlay.querySelector("#anexoTipoContrato")?.value
             : null;
+        
+        const tipoContratoNuevo = esRenovacion
+            ? tiposContratoPorId.get(String(tipoContratoNuevoId))
+            : null;
+        
+        const fechaTerminoNueva = esRenovacion &&
+            tipoContratoNuevo?.requiere_fecha_termino
+                ? overlay.querySelector("#anexoFechaTermino")?.value || null
+                : null;
+        
+        const causalTerminoNueva = esRenovacion &&
+            tipoContratoNuevo?.requiere_condicion_termino
+                ? overlay.querySelector("#anexoCausalTermino")?.value.trim() || null
+                : null;
+
 
         const jornadaId = esCambioJornada
             ? overlay.querySelector("#anexoJornada")?.value
@@ -4070,10 +4086,43 @@ if (esTraslado) {
             return;
         }
 
-        if (esRenovacion && !fechaTerminoNueva) {
-            alert("Debes indicar la nueva fecha de término.");
-            return;
+        
+        if (esRenovacion) {
+        
+            if (!tipoContratoNuevoId || !tipoContratoNuevo) {
+                alert("Debes seleccionar el nuevo tipo de contrato.");
+                return;
+            }
+        
+            if (
+                tipoContratoNuevo.requiere_fecha_termino &&
+                !fechaTerminoNueva
+            ) {
+                alert("Debes indicar la nueva fecha de término.");
+                return;
+            }
+        
+            if (
+                tipoContratoNuevo.requiere_condicion_termino &&
+                !causalTerminoNueva
+            ) {
+                alert("Debes indicar la nueva condición de término.");
+                return;
+            }
+
+            if (
+                fechaTerminoNueva &&
+                fechaTerminoNueva <= fechaVigencia
+            ) {
+                alert(
+                    "La nueva fecha de término debe ser posterior " +
+                    "a la fecha de vigencia del anexo."
+                );
+                return;
+            }
+            
         }
+
 
         if (esCambioJornada && !jornadaId) {
             alert("Debes seleccionar la nueva jornada.");
@@ -4114,7 +4163,14 @@ if (esTraslado) {
             // 2. Validar conflictos de fecha
             // -------------------------------------------------
 
-            const camposQueCambian = camposModificables;
+            const camposQueCambian = esRenovacion
+                ? [
+                    "tipo_contrato_id",
+                    "fecha_termino",
+                    "causal_termino"
+                ]
+                : camposModificables;
+            
 
             const existeConflicto = (anexosExistentes ?? []).some(anexo => {
 
@@ -4211,22 +4267,67 @@ if (esTraslado) {
                 };
             }
 
+
+            
             if (esRenovacion) {
-
-                const fechaTerminoAnterior =
-                    condicionesAnteriores.fecha_termino ?? null;
-
-                if (fechaTerminoAnterior === fechaTerminoNueva) {
+            
+                // ---------------------------------------------
+                // Tipo de contrato
+                // ---------------------------------------------
+            
+                const tipoContratoAnteriorId =
+                    condicionesAnteriores.tipo_contrato_id ?? null;
+            
+                if (!tipoContratoAnteriorId) {
                     throw new Error(
-                        "La nueva fecha de término debe ser diferente de la fecha vigente."
+                        "No fue posible identificar el tipo de contrato vigente."
                     );
                 }
-
+            
+                if (
+                    String(tipoContratoAnteriorId) ===
+                    String(tipoContratoNuevoId)
+                ) {
+                    throw new Error(
+                        "El tipo de contrato seleccionado ya corresponde al vigente."
+                    );
+                }
+            
+                modificaciones.tipo_contrato_id = {
+                    anterior: tipoContratoAnteriorId,
+                    nuevo: tipoContratoNuevoId
+                };
+            
+            
+                // ---------------------------------------------
+                // Fecha de término
+                // ---------------------------------------------
+            
+                const fechaTerminoAnterior =
+                    condicionesAnteriores.fecha_termino ?? null;
+            
+            
                 modificaciones.fecha_termino = {
                     anterior: fechaTerminoAnterior,
                     nuevo: fechaTerminoNueva
                 };
+            
+            
+                // ---------------------------------------------
+                // Condición de término
+                // ---------------------------------------------
+            
+                const causalTerminoAnterior =
+                    condicionesAnteriores.causal_termino?.trim() || null;
+            
+            
+                modificaciones.causal_termino = {
+                    anterior: causalTerminoAnterior,
+                    nuevo: causalTerminoNueva
+                };
             }
+
+            
 
             if (esCambioJornada) {
 
