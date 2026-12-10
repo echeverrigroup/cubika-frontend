@@ -4165,12 +4165,23 @@ if (esTraslado) {
 
             const camposQueCambian = esRenovacion
                 ? [
-                    "tipo_contrato_id",
-                    "fecha_termino",
-                    "causal_termino"
+                    ...(String(condicionesAnteriores.tipo_contrato_id) !==
+                        String(tipoContratoNuevoId)
+                            ? ["tipo_contrato_id"]
+                            : []),
+            
+                    ...((condicionesAnteriores.fecha_termino ?? null) !==
+                        (fechaTerminoNueva ?? null)
+                            ? ["fecha_termino"]
+                            : []),
+            
+                    ...((condicionesAnteriores.causal_termino?.trim() || null) !==
+                        (causalTerminoNueva ?? null)
+                            ? ["causal_termino"]
+                            : [])
                 ]
                 : camposModificables;
-            
+                        
 
             const existeConflicto = (anexosExistentes ?? []).some(anexo => {
 
@@ -4270,7 +4281,7 @@ if (esTraslado) {
 
             
             if (esRenovacion) {
-            
+
                 // ---------------------------------------------
                 // Tipo de contrato
                 // ---------------------------------------------
@@ -4284,19 +4295,16 @@ if (esTraslado) {
                     );
                 }
             
+                // Registrar únicamente si cambia el tipo contractual.
                 if (
-                    String(tipoContratoAnteriorId) ===
+                    String(tipoContratoAnteriorId) !==
                     String(tipoContratoNuevoId)
                 ) {
-                    throw new Error(
-                        "El tipo de contrato seleccionado ya corresponde al vigente."
-                    );
+                    modificaciones.tipo_contrato_id = {
+                        anterior: tipoContratoAnteriorId,
+                        nuevo: tipoContratoNuevoId
+                    };
                 }
-            
-                modificaciones.tipo_contrato_id = {
-                    anterior: tipoContratoAnteriorId,
-                    nuevo: tipoContratoNuevoId
-                };
             
             
                 // ---------------------------------------------
@@ -4306,11 +4314,14 @@ if (esTraslado) {
                 const fechaTerminoAnterior =
                     condicionesAnteriores.fecha_termino ?? null;
             
+                if (fechaTerminoAnterior !== (fechaTerminoNueva ?? null)) {
             
-                modificaciones.fecha_termino = {
-                    anterior: fechaTerminoAnterior,
-                    nuevo: fechaTerminoNueva
-                };
+                    modificaciones.fecha_termino = {
+                        anterior: fechaTerminoAnterior,
+                        nuevo: fechaTerminoNueva ?? null
+                    };
+            
+                }
             
             
                 // ---------------------------------------------
@@ -4320,11 +4331,32 @@ if (esTraslado) {
                 const causalTerminoAnterior =
                     condicionesAnteriores.causal_termino?.trim() || null;
             
+                const causalTerminoNuevaNormalizada =
+                    causalTerminoNueva?.trim() || null;
             
-                modificaciones.causal_termino = {
-                    anterior: causalTerminoAnterior,
-                    nuevo: causalTerminoNueva
-                };
+                if (
+                    causalTerminoAnterior !==
+                    causalTerminoNuevaNormalizada
+                ) {
+            
+                    modificaciones.causal_termino = {
+                        anterior: causalTerminoAnterior,
+                        nuevo: causalTerminoNuevaNormalizada
+                    };
+            
+                }
+            
+            
+                // ---------------------------------------------
+                // Validar que exista alguna modificación real
+                // ---------------------------------------------
+            
+                if (Object.keys(modificaciones).length === 0) {
+                    throw new Error(
+                        "No existen cambios en las condiciones contractuales para generar esta renovación."
+                    );
+                }
+            
             }
 
             
