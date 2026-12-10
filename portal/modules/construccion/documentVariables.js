@@ -108,6 +108,15 @@ export const DOCUMENT_VARIABLES = {
         "FECHA_TERMINO_ORIGINAL",
         "FECHA_TERMINO_ANTERIOR",
         "FECHA_TERMINO_NUEVA",
+        
+        "TIPO_CONTRATO_ORIGINAL",
+        "TIPO_CONTRATO_ANTERIOR",
+        "TIPO_CONTRATO_NUEVO",
+        
+        "CONDICION_TERMINO_ORIGINAL",
+        "CONDICION_TERMINO_ANTERIOR",
+        "CONDICION_TERMINO_NUEVA",
+        
         "CAUSAL_TERMINO",
         "OBSERVACIONES"
     ],
@@ -485,6 +494,70 @@ definirVariables(["FECHA_TERMINO_NUEVA"], {
     formato: "fecha",
     descripcion: "Nueva fecha de término establecida mediante la renovación"
 });
+
+
+// =========================================
+// TIPO DE CONTRATO
+// Original, anterior y nuevo.
+// Exclusivo de anexos de renovación.
+// =========================================
+
+definirVariables(["TIPO_CONTRATO_ORIGINAL"], {
+    categoria: "CONTRATO",
+    contexto: "CONTRACT_ORIGINAL",
+    documentos: ["ANEXO"],
+    modalidades: ["RENOVACION"],
+    descripcion: "Tipo de contrato establecido originalmente en el contrato madre"
+});
+
+definirVariables(["TIPO_CONTRATO_ANTERIOR"], {
+    categoria: "CONTRATO",
+    contexto: "PREVIOUS",
+    documentos: ["ANEXO"],
+    modalidades: ["RENOVACION"],
+    descripcion: "Tipo de contrato vigente inmediatamente antes de la renovación"
+});
+
+definirVariables(["TIPO_CONTRATO_NUEVO"], {
+    categoria: "CONTRATO",
+    contexto: "NEW",
+    documentos: ["ANEXO"],
+    modalidades: ["RENOVACION"],
+    descripcion: "Nuevo tipo de contrato establecido mediante la renovación"
+});
+
+
+// =========================================
+// CONDICIÓN DE TÉRMINO
+// Original, anterior y nueva.
+// Exclusiva de anexos de renovación.
+// =========================================
+
+definirVariables(["CONDICION_TERMINO_ORIGINAL"], {
+    categoria: "CONTRATO",
+    contexto: "CONTRACT_ORIGINAL",
+    documentos: ["ANEXO"],
+    modalidades: ["RENOVACION"],
+    descripcion: "Condición de término establecida originalmente en el contrato madre"
+});
+
+
+definirVariables(["CONDICION_TERMINO_ANTERIOR"], {
+    categoria: "CONTRATO",
+    contexto: "PREVIOUS",
+    documentos: ["ANEXO"],
+    modalidades: ["RENOVACION"],
+    descripcion: "Condición de término vigente inmediatamente antes de la renovación"
+});
+
+definirVariables(["CONDICION_TERMINO_NUEVA"], {
+    categoria: "CONTRATO",
+    contexto: "NEW",
+    documentos: ["ANEXO"],
+    modalidades: ["RENOVACION"],
+    descripcion: "Nueva condición de término establecida mediante la renovación"
+});
+
 
 // FIRMAS: marcadores procesados por el flujo de firmas existente.
 definirVariables(DOCUMENT_VARIABLES.FIRMAS, {
