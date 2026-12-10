@@ -2757,7 +2757,7 @@ if (tituloOriginal) {
     transform: translateX(-50%);
     display: block;
     max-width: 100%;
-    
+    max-height: 38px;
     width: auto;
     height: auto;
     object-fit: contain;
