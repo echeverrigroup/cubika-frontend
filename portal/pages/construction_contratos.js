@@ -645,6 +645,17 @@ const cargosPorId = new Map(
 );
 
 
+// Cargar catálogo de tipos de contrato.
+    const tiposContrato = await tiposContratoService.getAll();
+    
+    const tiposContratoPorId = new Map(
+        tiposContrato.map(tipo => [
+            String(tipo.id),
+            tipo
+        ])
+    );
+
+
 // Cargar catálogo de obras y sus constructoras.
 const obras = await obrasService.getAll();
 
@@ -700,6 +711,10 @@ contratosTodos
             const obraActual = obrasPorId.get(
                 String(evolucion.condiciones_actuales.obra_id)
             ) ?? null;
+
+            const tipoContratoActual = tiposContratoPorId.get(
+                String(evolucion.condiciones_actuales.tipo_contrato_id)
+            ) ?? null;
             
             return {
                 ...contrato,
@@ -707,6 +722,7 @@ contratosTodos
                 cargo_actual: cargoActual,
                 obra_actual: obraActual,
                 constructora_actual: obraActual?.constructora ?? null,
+                tipo_contrato_actual: tipoContratoActual,
                 evolucion_contractual: evolucion
             };
     
@@ -876,7 +892,9 @@ contratosTodos
 
 
                                         <td>
-                                            ${contrato.tipo_contrato?.nombre ?? "-"}
+                                            ${contrato.tipo_contrato_actual?.nombre ??
+                                              contrato.tipo_contrato?.nombre ??
+                                              "-"}
                                         </td>
                                         
 
@@ -1385,6 +1403,20 @@ function abrirDetalleContrato(contratoId) {
     const condicionesActuales =
         contrato.condiciones_actuales ?? contrato;
 
+    const tipoContratoOriginalDifiere =
+        contrato.tipo_contrato_id != null &&
+        condicionesActuales.tipo_contrato_id != null &&
+        String(contrato.tipo_contrato_id) !==
+            String(condicionesActuales.tipo_contrato_id);
+    
+    const fechaTerminoOriginalDifiere =
+        (contrato.fecha_termino ?? null) !==
+        (condicionesActuales.fecha_termino ?? null);
+    
+    const causalTerminoOriginalDifiere =
+        (contrato.causal_termino?.trim() || null) !==
+        (condicionesActuales.causal_termino?.trim() || null);
+
     const sueldoOriginalDifiere =
         contrato.sueldo != null &&
         condicionesActuales.sueldo != null &&
@@ -1645,8 +1677,21 @@ function abrirDetalleContrato(contratoId) {
                             </span>
 
                             <strong>
-                                ${contrato.tipo_contrato?.nombre ?? "-"}
+                                ${contrato.tipo_contrato_actual?.nombre ??
+                                  contrato.tipo_contrato?.nombre ??
+                                  "-"}
                             </strong>
+                            
+                            ${
+                                tipoContratoOriginalDifiere
+                                    ? `
+                                        <small class="contrato-detalle-original">
+                                            Contrato original: ${contrato.tipo_contrato?.nombre ?? "-"}
+                                        </small>
+                                    `
+                                    : ""
+                            }
+                            
 
                         </div>
 
@@ -1689,9 +1734,19 @@ function abrirDetalleContrato(contratoId) {
 
                             <strong>
                                 ${formatearFecha(
-                                    contrato.fecha_termino
+                                    condicionesActuales.fecha_termino
                                 )}
                             </strong>
+                            
+                            ${
+                                fechaTerminoOriginalDifiere
+                                    ? `
+                                        <small class="contrato-detalle-original">
+                                            Contrato original: ${formatearFecha(contrato.fecha_termino)}
+                                        </small>
+                                    `
+                                    : ""
+                            }
 
                         </div>
 
@@ -1728,8 +1783,18 @@ function abrirDetalleContrato(contratoId) {
                             </span>
 
                             <strong>
-                                ${contrato.causal_termino ?? "-"}
+                                ${condicionesActuales.causal_termino ?? "-"}
                             </strong>
+                            
+                            ${
+                                causalTerminoOriginalDifiere
+                                    ? `
+                                        <small class="contrato-detalle-original">
+                                            Contrato original: ${contrato.causal_termino ?? "-"}
+                                        </small>
+                                    `
+                                    : ""
+                            }
 
                         </div>
 
