@@ -3172,6 +3172,52 @@ async function abrirFormularioAnexo(contrato, plantilla) {
         "distribucion_horaria"
     );
 
+
+    
+    // =====================================================
+    // CATÁLOGO DE TIPOS DE CONTRATO PARA RENOVACIÓN
+    // =====================================================
+    
+    let tiposContrato = [];
+    let tiposContratoPorId = new Map();
+    
+    if (esRenovacion) {
+    
+        try {
+    
+            tiposContrato = await tiposContratoService.getAll();
+    
+            if (!tiposContrato.length) {
+                alert(
+                    "No hay tipos de contrato activos disponibles. " +
+                    "No es posible continuar con la renovación."
+                );
+                return;
+            }
+    
+            tiposContratoPorId = new Map(
+                tiposContrato.map(tipo => [
+                    String(tipo.id),
+                    tipo
+                ])
+            );
+    
+        } catch (error) {
+    
+            console.error(
+                "Error cargando tipos de contrato:",
+                error
+            );
+    
+            alert(
+                "No fue posible cargar los tipos de contrato."
+            );
+    
+            return;
+        }
+    }
+
+
     const escaparHtml = valor => String(valor ?? "")
         .replaceAll("&", "&amp;")
         .replaceAll("<", "&lt;")
@@ -3294,28 +3340,73 @@ async function abrirFormularioAnexo(contrato, plantilla) {
         `);
     }
 
-    if (esRenovacion) {
+    
 
-        const fechaTerminoAnterior =
-            condicionesAnteriores.fecha_termino ?? null;
     
-        if (fechaTerminoNueva <= fechaVigencia) {
-            throw new Error(
-                "La nueva fecha de término debe ser posterior a la fecha de vigencia del anexo."
-            );
-        }
+    if (esRenovacion) {
     
-        if (fechaTerminoAnterior === fechaTerminoNueva) {
-            throw new Error(
-                "La nueva fecha de término debe ser diferente de la fecha vigente."
-            );
-        }
+        const opcionesTiposContrato = tiposContrato
+            .map(tipo => `
+                <option value="${escaparHtml(tipo.id)}">
+                    ${escaparHtml(tipo.nombre)}
+                </option>
+            `)
+            .join("");
     
-        modificaciones.fecha_termino = {
-            anterior: fechaTerminoAnterior,
-            nuevo: fechaTerminoNueva
-        };
+        camposHtml.push(`
+            <div class="form-group">
+                <label for="anexoTipoContrato">
+                    Nuevo tipo de contrato
+                </label>
+    
+                <select
+                    id="anexoTipoContrato"
+                    class="cubika-input"
+                    required
+                >
+                    <option value="">
+                        Selecciona un tipo de contrato
+                    </option>
+    
+                    ${opcionesTiposContrato}
+                </select>
+            </div>
+    
+            <div
+                class="form-group"
+                id="anexoFechaTerminoContenedor"
+                style="display:none;"
+            >
+                <label for="anexoFechaTermino">
+                    Nueva fecha de término
+                </label>
+    
+                <input
+                    type="date"
+                    id="anexoFechaTermino"
+                    class="cubika-input"
+                >
+            </div>
+    
+            <div
+                class="form-group"
+                id="anexoCondicionTerminoContenedor"
+                style="display:none;"
+            >
+                <label for="anexoCausalTermino">
+                    Nueva condición de término
+                </label>
+    
+                <textarea
+                    id="anexoCausalTermino"
+                    class="cubika-input"
+                    rows="3"
+                    placeholder="Ingresa la condición de término"
+                ></textarea>
+            </div>
+        `);
     }
+
 
     
 
@@ -3483,6 +3574,76 @@ async function abrirFormularioAnexo(contrato, plantilla) {
     `;
 
     document.body.appendChild(overlay);
+
+    
+    // =====================================================
+    // CAMPOS DINÁMICOS DE RENOVACIÓN
+    // =====================================================
+    
+    if (esRenovacion) {
+    
+        const selectTipoContrato = overlay.querySelector(
+            "#anexoTipoContrato"
+        );
+    
+        const contenedorFecha = overlay.querySelector(
+            "#anexoFechaTerminoContenedor"
+        );
+    
+        const campoFecha = overlay.querySelector(
+            "#anexoFechaTermino"
+        );
+    
+        const contenedorCondicion = overlay.querySelector(
+            "#anexoCondicionTerminoContenedor"
+        );
+    
+        const campoCondicion = overlay.querySelector(
+            "#anexoCausalTermino"
+        );
+    
+        const actualizarCamposRenovacion = () => {
+    
+            const tipoSeleccionado = tiposContratoPorId.get(
+                String(selectTipoContrato.value)
+            );
+    
+            const requiereFecha = Boolean(
+                tipoSeleccionado?.requiere_fecha_termino
+            );
+    
+            const requiereCondicion = Boolean(
+                tipoSeleccionado?.requiere_condicion_termino
+            );
+    
+            // Fecha de término.
+            contenedorFecha.style.display =
+                requiereFecha ? "block" : "none";
+    
+            campoFecha.required = requiereFecha;
+    
+            if (!requiereFecha) {
+                campoFecha.value = "";
+            }
+    
+            // Condición de término.
+            contenedorCondicion.style.display =
+                requiereCondicion ? "block" : "none";
+    
+            campoCondicion.required = requiereCondicion;
+    
+            if (!requiereCondicion) {
+                campoCondicion.value = "";
+            }
+        };
+    
+        selectTipoContrato.addEventListener(
+            "change",
+            actualizarCamposRenovacion
+        );
+    
+        actualizarCamposRenovacion();
+    }
 
     
     const botonGenerar = overlay.querySelector(
