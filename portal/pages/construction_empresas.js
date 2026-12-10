@@ -940,6 +940,48 @@ function obtenerFormularioMandante(
                 </div>
 
 
+                
+                <!-- FIRMA DEL REPRESENTANTE LEGAL -->
+                <div class="form-group">
+                    <label for="firmaRepresentante">
+                        Firma del representante legal
+                    </label>
+                
+                    <div class="empresa-logo-row">
+                
+                        <div class="empresa-logo-file">
+                            <input
+                                id="firmaRepresentante"
+                                type="file"
+                                accept=".jpg,.jpeg,image/jpeg"
+                                class="cubika-input"
+                            />
+                
+                            <div
+                                id="nombreFirmaActual"
+                                class="empresa-logo-filename">
+                                Ninguna firma cargada
+                            </div>
+                        </div>
+                
+                        <button
+                            type="button"
+                            id="btnVerFirmaRepresentante"
+                            class="btn-ver-logo"
+                            disabled>
+                            <span class="btn-ver-logo-icon">◉</span>
+                            Ver
+                        </button>
+                
+                    </div>
+                
+                    <small class="empresa-logo-hint">
+                        JPG · Opcional · Firma digitalizada del representante legal.
+                    </small>
+                </div>
+
+
+
 
                 </div>
 
@@ -1012,6 +1054,88 @@ function configurarVistaPreviaLogo(urlExistente = null) {
         if (!ventana) {
             setModalError(
                 "El navegador bloqueó la ventana. Permite abrir ventanas emergentes para ver el logo."
+            );
+        }
+    });
+}
+
+
+
+
+
+function configurarVistaPreviaFirma(urlExistente = null) {
+
+    const nombreFirma =
+        document.getElementById("nombreFirmaActual");
+
+    const input =
+        document.getElementById("firmaRepresentante");
+
+    const botonVer =
+        document.getElementById("btnVerFirmaRepresentante");
+
+    if (!input || !botonVer) return;
+
+    let urlFirma = urlExistente;
+    let objectUrlActual = null;
+
+    botonVer.disabled = !urlFirma;
+
+    if (nombreFirma) {
+        nombreFirma.textContent = urlExistente
+            ? "Firma actual: firma_representante.jpg"
+            : "Ninguna firma cargada";
+
+        nombreFirma.classList.toggle(
+            "has-logo",
+            Boolean(urlExistente)
+        );
+    }
+
+    input.addEventListener("change", () => {
+
+        const archivo = input.files?.[0];
+
+        if (!archivo) return;
+
+        if (archivo.type !== "image/jpeg") {
+            input.value = "";
+            setModalError(
+                "Selecciona una firma en formato JPG."
+            );
+            return;
+        }
+
+        if (objectUrlActual) {
+            URL.revokeObjectURL(objectUrlActual);
+            objectUrlActual = null;
+        }
+
+        objectUrlActual = URL.createObjectURL(archivo);
+        urlFirma = objectUrlActual;
+
+        botonVer.disabled = false;
+
+        if (nombreFirma) {
+            nombreFirma.textContent = archivo.name;
+            nombreFirma.classList.add("has-logo");
+        }
+    });
+
+    botonVer.addEventListener("click", () => {
+
+        if (!urlFirma) return;
+
+        const ventana = window.open(
+            urlFirma,
+            "_blank",
+            "noopener,noreferrer"
+        );
+
+        if (!ventana) {
+            setModalError(
+                "El navegador bloqueó la ventana. " +
+                "Permite abrir ventanas emergentes para ver la firma."
             );
         }
     });
@@ -1267,6 +1391,26 @@ if (!rut) {
                 resultadoLogo.path
             );
         }
+
+
+        
+        const archivoFirma =
+            document.getElementById("firmaRepresentante")?.files?.[0];
+        
+        if (archivoFirma) {
+        
+            const resultadoFirma =
+                await storageService.uploadFirmaRepresentante({
+                    empresaId: nuevaEmpresa.id,
+                    imagen: archivoFirma
+                });
+        
+            await empresasService.actualizarFirmaRepresentante(
+                nuevaEmpresa.id,
+                resultadoFirma.path
+            );
+        }
+
         
     
         if (actualizarListado) {
@@ -1357,6 +1501,27 @@ async function editarEmpresa(id) {
         }
         
         configurarVistaPreviaLogo(logoUrl);
+
+
+        
+        let firmaUrl = null;
+        
+        if (empresa.firma_representante_path) {
+            try {
+                firmaUrl =
+                    await storageService.createSignedUrlFirmaRepresentante(
+                        empresa.firma_representante_path
+                    );
+            } catch (error) {
+                console.error(
+                    "No fue posible cargar la firma existente:",
+                    error
+                );
+            }
+        }
+        
+        configurarVistaPreviaFirma(firmaUrl);
+
         
 
         await cargarRegionesEmpresa(
@@ -1533,6 +1698,25 @@ if (!rut) {
 
         const archivoLogo =
             document.getElementById("logoEmpresa")?.files?.[0];
+
+        
+        const archivoFirma =
+            document.getElementById("firmaRepresentante")?.files?.[0];
+        
+        if (archivoFirma) {
+        
+            const resultadoFirma =
+                await storageService.uploadFirmaRepresentante({
+                    empresaId: id,
+                    imagen: archivoFirma
+                });
+        
+            await empresasService.actualizarFirmaRepresentante(
+                id,
+                resultadoFirma.path
+            );
+        }
+
         
         await empresasService.update(id, {
         
