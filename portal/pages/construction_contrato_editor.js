@@ -2753,12 +2753,13 @@ if (tituloOriginal) {
 
 .firma-imagen-empleador {
     position: absolute;
+    margin-bottom: 1px;
     bottom: 1px;
     left: 50%;
     transform: translateX(-50%);
     display: block;
     max-width: 100%;
-    max-height: 230px;
+    max-height: 210px;
     width: auto;
     height: auto;
     object-fit: contain;
