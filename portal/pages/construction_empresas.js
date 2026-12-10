@@ -646,6 +646,8 @@ export async function mostrarFormularioNuevaEmpresa(
         ) {
 
             configurarVistaPreviaLogo();
+
+           configurarVistaPreviaFirma();
            
 
         await cargarRegionesEmpresa();
