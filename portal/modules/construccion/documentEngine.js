@@ -657,13 +657,32 @@ export function construirVariables(datos = {}) {
         numeroALetras(variables.SUELDO);
 
 
+    
     // 6. Variables contextuales.
     Object.assign(
         variables,
         construirVariablesContextuales(datos)
     );
-
-
+    
+    
+    // 7. Representación documental de fecha indefinida.
+    // El dato contractual sigue siendo null.
+    // Solo se modifica el texto que recibe la plantilla.
+    
+    const contratoNuevo =
+        datos?.contextoContractual?.nuevo?.contrato;
+    
+    if (
+        tipoDocumento === "ANEXO" &&
+        contratoNuevo &&
+        !contratoNuevo.fecha_termino &&
+        !contratoNuevo.requiere_fecha_termino &&
+        !contratoNuevo.requiere_condicion_termino
+    ) {
+        variables.FECHA_TERMINO_NUEVA =
+            "Sin fecha de término";
+    }
+    
     return variables;
 
 }
