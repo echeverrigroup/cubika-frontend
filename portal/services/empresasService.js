@@ -227,6 +227,31 @@ export const empresasService = {
 
 
     // ========================================================
+    // ACTUALIZAR FIRMA DEL REPRESENTANTE LEGAL
+    // ========================================================
+
+    async actualizarFirmaRepresentante(id, firmaPath) {
+
+        const clienteId = this.obtenerClienteId();
+
+        const { data, error } =
+            await supabase.rpc(
+                "actualizar_firma_representante_mandante",
+                {
+                    p_mandante_id: id,
+                    p_firma_path: firmaPath,
+                    p_cliente_id: clienteId
+                }
+            );
+
+        if (error)
+            throw error;
+
+        return data;
+    },
+
+
+    // ========================================================
     // ELIMINAR
     // ========================================================
 
