@@ -3739,7 +3739,7 @@ async function mostrarModalSeleccionDocumentos(
                 const documentoHtml = await construirDocumentoHtml(
                     contratoGenerado.contenido_html,
                     logoUrl,
-                    contratoGenerado.variables?.NOMBRE_EMPRESA ?? "",
+                    empresa?.nombre ?? "",
                     "CONTRATO"
                 );
         
