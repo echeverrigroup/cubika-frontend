@@ -4996,7 +4996,7 @@ if (esTraslado) {
             const documentoPdfHtml = await construirDocumentoHtml(
                 contenidoHtml,
                 logoUrl,
-                variables.NOMBRE_EMPRESA ?? "",
+                empresa?.nombre ?? "",
                 "ANEXO"
             );
 
