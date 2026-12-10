@@ -2182,7 +2182,7 @@ async function cargarPaso3() {
 
 
 
-function procesarVariablesFirma(contenido) {
+export function procesarVariablesFirma(contenido) {
     const firmaEmpleador = `
         <div class="firma-bloque firma-empleador">
             <div class="firma-espacio"></div>
