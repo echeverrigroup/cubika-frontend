@@ -3385,7 +3385,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                     type="date"
                     id="anexoFechaTermino"
                     class="cubika-input"
-                    style="margin-top: 10px;"
+                    style="margin-top: 14px;"
                 >
             
                 <div
@@ -3396,7 +3396,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                         background:#f5f7f9;
                         color:#64748b;
                         cursor:default;
-                        margin-top: 5px;
+                        margin-top: 14px;
                     "
                 >
                     Sin fecha de término
@@ -3416,7 +3416,7 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                     type="text"
                     id="anexoCausalTermino"
                     class="cubika-input"
-                    style="margin-top: 5px;"
+                    style="margin-top: 14px;"
                     placeholder="Ingresa la condición de término"
                 >
             </div>
