@@ -13,7 +13,8 @@ import {
     construirDocumentoHtml,
     construirDocumentoComplementario,
     generarDocxComplementario,
-    registrarEventoDocumentalSeguro
+    registrarEventoDocumentalSeguro,
+    procesarVariablesFirma
 } from "./construction_contrato_editor.js";
 
 
@@ -4966,11 +4967,15 @@ if (esTraslado) {
             // 10. Reemplazar variables de plantilla
             // -------------------------------------------------
 
+            const contenidoConFirmas = procesarVariablesFirma(
+                plantillaCompleta.contenido
+            );
+            
             const contenidoHtml = reemplazarVariables(
-                plantillaCompleta.contenido,
+                contenidoConFirmas,
                 variables
             );
-
+            
             if (!contenidoHtml?.trim()) {
                 throw new Error(
                     "La plantilla no generó contenido. Revisa su campo contenido."
