@@ -2741,7 +2741,8 @@ if (tituloOriginal) {
 }
 
 .firma-espacio {
-    height: 40px;
+    position: relative;
+    height: 90px;
     border-bottom: 1px solid #9CA3AF;
     margin: 0 8px 8px;
 }
