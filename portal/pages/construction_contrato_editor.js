@@ -2757,9 +2757,9 @@ if (tituloOriginal) {
     transform: translateX(-50%);
     display: block;
     max-width: 100%;
-    max-height: 100px;
+    max-height: 250px;
     width: auto;
-    height: 100px;
+    height: 250px;
     object-fit: contain;
 }
 
