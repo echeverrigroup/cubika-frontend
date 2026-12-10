@@ -3380,12 +3380,25 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                 <label for="anexoFechaTermino">
                     Nueva fecha de término
                 </label>
-    
+            
                 <input
                     type="date"
                     id="anexoFechaTermino"
                     class="cubika-input"
                 >
+            
+                <div
+                    id="anexoSinFechaTermino"
+                    class="cubika-input"
+                    style="
+                        display:none;
+                        background:#f5f7f9;
+                        color:#64748b;
+                        cursor:default;
+                    "
+                >
+                    Sin fecha de término
+                </div>
             </div>
     
             <div
@@ -3397,12 +3410,13 @@ async function abrirFormularioAnexo(contrato, plantilla) {
                     Nueva condición de término
                 </label>
     
-                <textarea
+                <input
+                    type="text"
                     id="anexoCausalTermino"
                     class="cubika-input"
-                    rows="3"
+            
                     placeholder="Ingresa la condición de término"
-                ></textarea>
+                >
             </div>
         `);
     }
@@ -3593,6 +3607,10 @@ async function abrirFormularioAnexo(contrato, plantilla) {
         const campoFecha = overlay.querySelector(
             "#anexoFechaTermino"
         );
+
+        const textoSinFecha = overlay.querySelector(
+            "#anexoSinFechaTermino"
+        );
     
         const contenedorCondicion = overlay.querySelector(
             "#anexoCondicionTerminoContenedor"
@@ -3617,11 +3635,24 @@ async function abrirFormularioAnexo(contrato, plantilla) {
             );
     
             // Fecha de término.
+            const esIndefinido =
+                tipoSeleccionado &&
+                !requiereFecha &&
+                !requiereCondicion;
+            
             contenedorFecha.style.display =
+                requiereFecha || esIndefinido
+                    ? "block"
+                    : "none";
+            
+            campoFecha.style.display =
                 requiereFecha ? "block" : "none";
-    
+            
             campoFecha.required = requiereFecha;
-    
+            
+            textoSinFecha.style.display =
+                esIndefinido ? "block" : "none";
+            
             if (!requiereFecha) {
                 campoFecha.value = "";
             }
