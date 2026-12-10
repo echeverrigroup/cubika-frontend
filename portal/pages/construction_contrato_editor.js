@@ -2406,21 +2406,10 @@ export async function construirDocumentoHtml(
         tipoDocumento ?? "CONTRATO"
     ).trim().toUpperCase();
     
-    const titulosDocumentales = {
-    CONTRATO: "CONTRATO DE TRABAJO",
-    ANEXO: "ANEXO DE CONTRATO",
-    COMPLEMENTO: "COMPLEMENTO DE CONTRATO",
-    CERTIFICADO: "DOCUMENTO INFORMATIVO",
-    FINIQUITO: "FINIQUITO LABORAL"
-};
-
-const tipoDocumentoNormalizado = String(
-    tipoDocumento ?? "CONTRATO"
-).trim().toUpperCase();
-
-const tituloTexto =
-    titulosDocumentales[tipoDocumentoNormalizado] ??
-    titulosDocumentales.CONTRATO;
+    const tituloTexto =
+        titulosDocumentales[tipoDocumentoNormalizado] ??
+        titulosDocumentales.CONTRATO;
+    
 
 const normalizarTexto = texto =>
     texto.replace(/\s+/g, " ").trim().toUpperCase();
@@ -2911,10 +2900,11 @@ async function generarVistaPrevia() {
 
         contratoActual.contenido = contrato.contenidoHtml;
 
-        const documentHtml = await construirDocumentoHtml(
+       const documentHtml = await construirDocumentoHtml(
             contrato.contenidoHtml,
             contrato.logoUrl,
-            contrato.nombreEmpresa
+            contrato.nombreEmpresa,
+            "CONTRATO"
         );
 
         if (renderToken !== previewRenderToken) return;
@@ -3837,7 +3827,7 @@ async function mostrarModalSeleccionDocumentos(
                             await construirDocumentoHtml(
                                 documentoComplementario.contenidoHtml,
                                 logoUrl,
-                                contratoGenerado.variables?.NOMBRE_EMPRESA ?? "",
+                                empresa.nombre ?? "",
                                 "COMPLEMENTO"
                             );
 
