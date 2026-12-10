@@ -2742,7 +2742,7 @@ if (tituloOriginal) {
 
 .firma-espacio {
     position: relative;
-    height: 90px;
+    height: 150px;
     border-bottom: 1px solid #9CA3AF;
     margin: 0 8px 8px;
 }
@@ -2758,9 +2758,9 @@ if (tituloOriginal) {
     transform: translateX(-50%);
     display: block;
     max-width: 100%;
-    max-height: 250px;
+    max-height: 180px;
     width: auto;
-    height: 250px;
+    height: auto;
     object-fit: contain;
 }
 
