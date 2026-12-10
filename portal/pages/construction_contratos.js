@@ -4992,7 +4992,7 @@ if (esTraslado) {
                 contenidoHtml,
                 logoUrl,
                 variables.NOMBRE_EMPRESA ?? "",
-                "ANEXO DE CONTRATO DE TRABAJO"
+                "ANEXO"
             );
 
             const response = await fetch(
