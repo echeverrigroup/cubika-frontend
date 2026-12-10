@@ -17,7 +17,7 @@ body {
 
     font-family: Inter, Arial, sans-serif;
     font-size: 14px;
-    line-height: 1.7;
+    line-height: 1.5;
 
     color: #111827;
 
@@ -61,7 +61,7 @@ body {
     .document-print {
         font-family: Inter, Arial, sans-serif;
         font-size: 14px;
-        line-height: 1.7;
+        line-height: 1.5;
         margin-top: 0;
         padding-top: 0;
     }
