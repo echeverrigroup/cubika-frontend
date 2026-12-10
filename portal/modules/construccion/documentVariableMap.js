@@ -228,6 +228,7 @@ export const DOCUMENT_VARIABLE_CONTEXT_MAP = {
     // =========================================
     // FECHA DE TÉRMINO
     // =========================================
+    
 
     FECHA_TERMINO_ORIGINAL: {
         contexto: "original",
@@ -242,6 +243,46 @@ export const DOCUMENT_VARIABLE_CONTEXT_MAP = {
     FECHA_TERMINO_NUEVA: {
         contexto: "nuevo",
         ruta: "contrato.fecha_termino"
+    },
+
+
+    // =========================================
+    // TIPO DE CONTRATO
+    // =========================================
+    
+    TIPO_CONTRATO_ORIGINAL: {
+        contexto: "original",
+        ruta: "contrato.tipo_contrato"
+    },
+    
+    TIPO_CONTRATO_ANTERIOR: {
+        contexto: "anterior",
+        ruta: "contrato.tipo_contrato"
+    },
+    
+    TIPO_CONTRATO_NUEVO: {
+        contexto: "nuevo",
+        ruta: "contrato.tipo_contrato"
+    },
+    
+    
+    // =========================================
+    // CONDICIÓN DE TÉRMINO
+    // =========================================
+    
+    CONDICION_TERMINO_ORIGINAL: {
+        contexto: "original",
+        ruta: "contrato.causal_termino"
+    },
+    
+    CONDICION_TERMINO_ANTERIOR: {
+        contexto: "anterior",
+        ruta: "contrato.causal_termino"
+    },
+    
+    CONDICION_TERMINO_NUEVA: {
+        contexto: "nuevo",
+        ruta: "contrato.causal_termino"
     }
 
 };
