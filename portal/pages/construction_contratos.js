@@ -4494,6 +4494,56 @@ if (esTraslado) {
                 ? await globalService.getTipoJornadaById(jornadaNuevaId)
                 : null;
 
+            
+            // -------------------------------------------------
+            // Recuperar tipos de contrato de los tres contextos
+            // -------------------------------------------------
+            
+            const obtenerTipoContrato = async id => {
+            
+                if (!id) return null;
+            
+                // Primero consulta el catálogo que ya cargamos.
+                const tipoEnCatalogo = tiposContratoPorId.get(
+                    String(id)
+                );
+            
+                if (tipoEnCatalogo) {
+                    return tipoEnCatalogo;
+                }
+            
+                // Si el tipo histórico ya no está activo,
+                // recuperarlo directamente por ID.
+                return await tiposContratoService.getById(id);
+            };
+            
+            const [
+                tipoContratoOriginal,
+                tipoContratoAnterior
+            ] = await Promise.all([
+            
+                obtenerTipoContrato(contrato.tipo_contrato_id),
+            
+                obtenerTipoContrato(
+                    condicionesAnteriores.tipo_contrato_id
+                )
+            
+            ]);
+            
+            const tipoContratoNuevo = tiposContratoPorId.get(
+                String(tipoContratoNuevoId)
+            ) ?? null;
+            
+            if (
+                esRenovacion &&
+                (!tipoContratoOriginal || !tipoContratoAnterior || !tipoContratoNuevo)
+            ) {
+                throw new Error(
+                    "No fue posible recuperar los tipos de contrato necesarios para construir el documento."
+                );
+            }
+
+
 
             // -------------------------------------------------
             // 5. Validar entidades recuperadas
@@ -4563,6 +4613,19 @@ if (esTraslado) {
                 ? fechaTerminoNueva
                 : condicionesAnteriores.fecha_termino;
 
+            const tipoContratoVigenteId = esRenovacion
+                ? tipoContratoNuevoId
+                : condicionesAnteriores.tipo_contrato_id;
+            
+            const tipoContratoVigente = esRenovacion
+                ? tipoContratoNuevo
+                : tipoContratoAnterior;
+            
+            const causalTerminoVigente = esRenovacion
+                ? causalTerminoNueva
+                : condicionesAnteriores.causal_termino;
+                        
+
             const jornadaVigente = esCambioJornada
                 ? jornadaNueva
                 : jornadaAnterior;
@@ -4587,6 +4650,12 @@ if (esTraslado) {
                 distribucion_horaria: distribucionVigente ?? "",
 
                 fecha_termino: fechaTerminoVigente,
+
+                tipo_contrato_id: tipoContratoVigenteId,
+
+                tipo_contrato: tipoContratoVigente?.nombre ?? "",
+                
+                causal_termino: causalTerminoVigente ?? null,
 
                 observaciones,
 
@@ -4621,6 +4690,11 @@ if (esTraslado) {
                     contrato: {
                         sueldo: contrato.sueldo,
                         jornada: jornadaOriginal?.nombre ?? "",
+
+                        tipo_contrato_id: contrato.tipo_contrato_id ?? null,
+                        tipo_contrato: tipoContratoOriginal?.nombre ?? "",
+                        causal_termino: contrato.causal_termino ?? null,
+                        
                         distribucion_horaria:
                             contrato.distribucion_horaria ?? "",
                         fecha_termino:
@@ -4648,6 +4722,15 @@ if (esTraslado) {
 
                     contrato: {
                         sueldo: condicionesAnteriores.sueldo,
+
+                        tipo_contrato_id:
+                            condicionesAnteriores.tipo_contrato_id ?? null,
+                        
+                        tipo_contrato: tipoContratoAnterior?.nombre ?? "",
+                        
+                        causal_termino:
+                            condicionesAnteriores.causal_termino ?? null,
+                        
                         jornada: jornadaAnterior?.nombre ?? "",
                         distribucion_horaria:
                             condicionesAnteriores.distribucion_horaria ?? "",
@@ -4676,6 +4759,14 @@ if (esTraslado) {
 
                     contrato: {
                         sueldo: sueldoVigente,
+
+                        tipo_contrato_id: tipoContratoVigenteId ?? null,
+                        
+                        tipo_contrato: tipoContratoVigente?.nombre ?? "",
+                        
+                        causal_termino: causalTerminoVigente ?? null,
+
+                        
                         jornada: jornadaVigente?.nombre ?? "",
                         distribucion_horaria:
                             distribucionVigente ?? "",
