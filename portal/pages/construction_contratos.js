@@ -4763,6 +4763,12 @@ if (esTraslado) {
                         tipo_contrato_id: tipoContratoVigenteId ?? null,
                         
                         tipo_contrato: tipoContratoVigente?.nombre ?? "",
+
+                        requiere_fecha_termino:
+                            Boolean(tipoContratoVigente?.requiere_fecha_termino),
+                        
+                        requiere_condicion_termino:
+                            Boolean(tipoContratoVigente?.requiere_condicion_termino),
                         
                         causal_termino: causalTerminoVigente ?? null,
 
