@@ -5715,6 +5715,7 @@ align-self: flex-start;
 /* Acentos diferenciados por tipo de indicador */
 .resumen-indicador:nth-child(2)::before {
     background: rgba(39, 151, 123, 0.78);
+     border-left: 4px solid rgba(39, 151, 123, 0.78);
 }
 
 .resumen-indicador:nth-child(3)::before {
