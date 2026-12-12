@@ -444,20 +444,6 @@ async function obtenerFormularioObra(
 
             </div>
 
-            
-                <div class="form-group-2">
-                
-                    <label>Descripción</label>
-
-                    <input
-                        id="descripcion"
-                        type="text"
-                        value="${obra?.descripcion ?? ""}">
-
-
-
-                </div>
-
 
 
                 <div class="form-grid-3">
@@ -505,6 +491,20 @@ async function obtenerFormularioObra(
                 
                     </select>
                 
+                </div>
+
+
+                <div class="form-group-2">
+                
+                    <label>Descripción</label>
+
+                    <input
+                        id="descripcion"
+                        type="text"
+                        value="${obra?.descripcion ?? ""}">
+
+
+
                 </div>
 
 
