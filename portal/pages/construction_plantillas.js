@@ -286,35 +286,27 @@ async function cargarPlantillas() {
 
                         <td>
                             ${
-                                tipoPlantillaActivo === "CONTRATO"
-                                    ? (
-                                        String(plantilla.formato_contenido ?? "HTML")
-                                            .trim()
-                                            .toUpperCase() === "DOCX"
+                                tipoPlantillaActivo === "ANEXO"
+                                    ? `
+                                        <td>
+                                            ${TIPOS_ANEXO[plantilla.tipo_anexo] ?? "Sin modalidad"}
+                                        </td>
+                                    `
+                                    : ""
+                            }
+                            
+                            </td>
+                            
+                            <td>
+                                ${
+                                    String(plantilla.formato_contenido ?? "HTML")
+                                        .trim()
+                                        .toUpperCase() === "DOCX"
                                             ? "DOCX"
                                             : "PDF"
-                                    )
-                            }
-                                    ${
-                                    tipoPlantillaActivo === "ANEXO"
-                                        ? `
-                                            <td>
-                                                ${TIPOS_ANEXO[plantilla.tipo_anexo] ?? "Sin modalidad"}
-                                            </td>
-                                        `
-                                        : ""
                                 }
+
                                 
-                                <td>
-                                    ${
-                                        String(plantilla.formato_contenido ?? "HTML")
-                                            .trim()
-                                            .toUpperCase() === "DOCX"
-                                                ? "DOCX"
-                                                : "PDF"
-                                    }
-                                </td>
-                            }
                         </td>
 
                         <td>
