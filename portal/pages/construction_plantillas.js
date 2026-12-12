@@ -294,6 +294,7 @@ async function cargarPlantillas() {
                                             ? "DOCX"
                                             : "PDF"
                                     )
+                            }
                                     ${
                                     tipoPlantillaActivo === "ANEXO"
                                         ? `
