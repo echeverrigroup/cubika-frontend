@@ -5715,11 +5715,20 @@ align-self: flex-start;
 /* Acentos diferenciados por tipo de indicador */
 .resumen-indicador:nth-child(2)::before {
     background: rgba(39, 151, 123, 0.78);
-     border-left: 4px solid rgba(39, 151, 123, 0.78);
+     background: linear-gradient(
+        105deg,
+        rgba(211, 78, 85, 0.045),
+        #fff 42%
+    );
 }
 
 .resumen-indicador:nth-child(3)::before {
     background: rgba(220, 157, 48, 0.85);
+    background: linear-gradient(
+        105deg,
+        rgba(211, 78, 85, 0.045),
+        #fff 42%
+    );
 }
 
 .resumen-indicador:nth-child(4)::before {
