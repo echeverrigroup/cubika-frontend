@@ -5714,17 +5714,13 @@ align-self: flex-start;
 
 /* Acentos diferenciados por tipo de indicador */
 .resumen-indicador:nth-child(2)::before {
-    /*background: rgba(39, 151, 123, 0.78);  */
-     background: linear-gradient(
-        105deg,
-        rgba(39, 151, 123, 0.78),
-
-    );
+    background: rgba(39, 151, 123, 0.78);
 }
 
 .resumen-indicador:nth-child(3)::before {
-    background: rgba(220, 157, 48, 0.85);
-    background: linear-gradient(
+        
+    background: rgba(220, 157, 48, 0.85),
+        linear-gradient(
         105deg,
         rgba(211, 78, 85, 0.045),
         #fff 42%
