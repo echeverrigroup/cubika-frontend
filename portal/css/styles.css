@@ -5719,12 +5719,7 @@ align-self: flex-start;
 
 .resumen-indicador:nth-child(3)::before {
         
-    background: rgba(220, 157, 48, 0.85),
-        linear-gradient(
-        105deg,
-        rgba(211, 78, 85, 0.045),
-        #fff 42%
-    );
+    background: rgba(220, 157, 48, 0.85);
 }
 
 .resumen-indicador:nth-child(4)::before {
