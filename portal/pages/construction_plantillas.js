@@ -284,7 +284,7 @@ async function cargarPlantillas() {
                             ${plantilla.tipo_documento ?? ""}
                         </td>
 
-                        <td>
+
                             ${
                                 tipoPlantillaActivo === "ANEXO"
                                     ? `
@@ -295,7 +295,7 @@ async function cargarPlantillas() {
                                     : ""
                             }
                             
-                            </td>
+                        
                             
                             <td>
                                 ${
@@ -307,7 +307,7 @@ async function cargarPlantillas() {
                                 }
 
                                 
-                        </td>
+                            </td>
 
                         <td>
 
