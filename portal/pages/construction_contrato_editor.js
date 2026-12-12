@@ -2648,6 +2648,8 @@ if (tituloOriginal) {
         display: table-cell;
         vertical-align: middle;
         padding: 0 !important;
+        margin: 0 !important;
+        
     }
 
     .contrato-logo img {
@@ -2658,6 +2660,7 @@ if (tituloOriginal) {
     height: auto;
     object-fit: contain;
     object-position: left center;
+    margin: 0 !important;
 }
 
 .contrato-titulos {
@@ -2665,6 +2668,7 @@ if (tituloOriginal) {
     text-align: right;
     line-height: 1.5;
     white-space: normal;
+    margin: 0 !important
 }
 
 
