@@ -2307,6 +2307,17 @@ function insertarImagenFirmaEmpleador(contenido, firmaDataUrl) {
 
 
 
+export async function insertarFirmaRepresentante(contenido, empresa) {
+    const firmaDataUrl =
+        await obtenerFirmaRepresentanteDataUrl(empresa);
+
+    return insertarImagenFirmaEmpleador(
+        contenido,
+        firmaDataUrl
+    );
+}
+
+
 
 async function construirContrato() {
 
@@ -3415,11 +3426,19 @@ export async function construirDocumentoComplementario(
     }
 
     // 4. Reemplazar las variables de datos.
-    const contenidoHtml =
-        reemplazarVariables(
-            contenidoConFirmas,
-            variablesDisponibles
-        );
+    let contenidoHtml = reemplazarVariables(
+        contenidoConFirmas,
+        variablesDisponibles
+    );
+    
+    const empresa = await empresasService.getById(
+        contratoGenerado.empresa_id
+    );
+    
+    contenidoHtml = await insertarFirmaRepresentante(
+        contenidoHtml,
+        empresa
+    );
 
     return {
         plantilla: complemento,
