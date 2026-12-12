@@ -15,6 +15,16 @@ import {
 } from "../components/modal.js";
 
 
+
+const TIPOS_ANEXO = {
+    TRASLADO: "Traslado",
+    CAMBIO_CARGO: "Cambio de cargo",
+    CAMBIO_SUELDO: "Cambio de sueldo",
+    RENOVACION: "Renovación",
+    CAMBIO_JORNADA: "Cambio de jornada"
+};
+
+
 let tipoPlantillaActivo = "CONTRATO";
 
 
@@ -219,7 +229,14 @@ async function cargarPlantillas() {
                     <tr>
                         <th>Nombre</th>
                         <th>Tipo</th>
-                        <th>${tipoPlantillaActivo === "CONTRATO" ? "Resultado" : "Versión"}</th>
+                
+                        ${
+                            tipoPlantillaActivo === "ANEXO"
+                                ? "<th>Modalidad</th>"
+                                : ""
+                        }
+                
+                        <th>Resultado</th>
                         <th>Estado</th>
                         <th>Acciones</th>
                     </tr>
@@ -235,7 +252,7 @@ async function cargarPlantillas() {
             html += `
                 <tr>
                     <td
-                        colspan="5"
+                        colspan="${tipoPlantillaActivo === "ANEXO" ? 6 : 5}"
                         style="
                             text-align:center;
                             padding:30px;
@@ -277,7 +294,25 @@ async function cargarPlantillas() {
                                             ? "DOCX"
                                             : "PDF"
                                     )
-                                    : (plantilla.version ?? 1)
+                                    ${
+                                    tipoPlantillaActivo === "ANEXO"
+                                        ? `
+                                            <td>
+                                                ${TIPOS_ANEXO[plantilla.tipo_anexo] ?? "Sin modalidad"}
+                                            </td>
+                                        `
+                                        : ""
+                                }
+                                
+                                <td>
+                                    ${
+                                        String(plantilla.formato_contenido ?? "HTML")
+                                            .trim()
+                                            .toUpperCase() === "DOCX"
+                                                ? "DOCX"
+                                                : "PDF"
+                                    }
+                                </td>
                             }
                         </td>
 
