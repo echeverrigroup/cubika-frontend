@@ -5717,8 +5717,8 @@ align-self: flex-start;
     background: rgba(39, 151, 123, 0.78);
      background: linear-gradient(
         105deg,
-        rgba(211, 78, 85, 0.045),
-        #fff 2%
+        rgba(39, 151, 123, 0.78),
+        #fff 82%
     );
 }
 
