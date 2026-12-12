@@ -219,7 +219,7 @@ async function cargarPlantillas() {
                     <tr>
                         <th>Nombre</th>
                         <th>Tipo</th>
-                        <th>Versión</th>
+                        <th>${tipoPlantillaActivo === "CONTRATO" ? "Resultado" : "Versión"}</th>
                         <th>Estado</th>
                         <th>Acciones</th>
                     </tr>
@@ -268,7 +268,17 @@ async function cargarPlantillas() {
                         </td>
 
                         <td>
-                            ${plantilla.version ?? 1}
+                            ${
+                                tipoPlantillaActivo === "CONTRATO"
+                                    ? (
+                                        String(plantilla.formato_contenido ?? "HTML")
+                                            .trim()
+                                            .toUpperCase() === "DOCX"
+                                            ? "DOCX"
+                                            : "PDF"
+                                    )
+                                    : (plantilla.version ?? 1)
+                            }
                         </td>
 
                         <td>
