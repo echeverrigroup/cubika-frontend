@@ -2723,47 +2723,49 @@ if (tituloOriginal) {
     gap: 32px;
     width: 100%;
     margin-top: 8px;
-    page-break-inside: avoid;
-    break-inside: avoid;
     margin-bottom: 0;
     padding-bottom: 0;
+
+    break-inside: avoid;
+    page-break-inside: avoid;
 }
 
 .firma-bloque {
     flex: 1 1 0;
     min-width: 0;
     text-align: center;
-    page-break-inside: avoid;
-    break-inside: avoid;
     white-space: normal;
     overflow-wrap: anywhere;
     margin-bottom: 0;
+
+    break-inside: avoid;
+    page-break-inside: avoid;
 }
+
+
 
 .firma-espacio {
     position: relative;
-    height: 100px;
+    height: 90px;
+    box-sizing: border-box;
     border-bottom: 1px solid #9CA3AF;
     margin: 0 8px 8px;
 }
 
-.firma-espacio {
-    position: relative;
-}
-
 .firma-imagen-empleador {
     position: absolute;
-    margin-bottom: 1px;
-    bottom: 1px;
+    bottom: 2px;
     left: 50%;
     transform: translateX(-50%);
     display: block;
     max-width: 100%;
-    max-height: 210px;
+    max-height: 86px;
     width: auto;
     height: auto;
     object-fit: contain;
 }
+
+
 
 .firma-nombre {
     font-weight: 700;
