@@ -14,8 +14,11 @@ import {
     construirDocumentoComplementario,
     generarDocxComplementario,
     registrarEventoDocumentalSeguro,
-    procesarVariablesFirma
+    procesarVariablesFirma,
+    insertarFirmaRepresentante
+    
 } from "./construction_contrato_editor.js";
+
 
 
 import { evolucionContractualService } from "../services/evolucionContractualService.js";
@@ -4971,11 +4974,19 @@ if (esTraslado) {
                 plantillaCompleta.contenido
             );
             
-            const contenidoHtml = reemplazarVariables(
+            
+            let contenidoHtml = reemplazarVariables(
                 contenidoConFirmas,
                 variables
             );
             
+            contenidoHtml = await insertarFirmaRepresentante(
+                contenidoHtml,
+                empresa
+            );
+            
+    
+                        
             if (!contenidoHtml?.trim()) {
                 throw new Error(
                     "La plantilla no generó contenido. Revisa su campo contenido."
