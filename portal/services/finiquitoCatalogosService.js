@@ -1,5 +1,5 @@
 
-import { supabase } from "../js/supabaseClient.js";
+import { supabase } from "../../js/supabaseClient.js";
 
 export const finiquitoCatalogosService = {
 
