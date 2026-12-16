@@ -1036,7 +1036,7 @@ contratosTodos
                                                         disabled
                                                         title="Próximamente"
                                                     >
-                                                        Otro
+                                                        Contrato Firmado
                                                     </button>
                                             
                                                 </div>
