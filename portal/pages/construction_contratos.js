@@ -3021,6 +3021,116 @@ async function abrirSelectorPlantillaComplemento(contratoId) {
 
 
 
+function construirVariablesFiniquito(finiquito) {
+
+    if (!finiquito || !finiquito.causal) {
+        throw new Error("No hay datos de causal para generar el finiquito.");
+    }
+
+    const escaparHtml = valor => String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+
+    const formatoPesos = new Intl.NumberFormat("es-CL", {
+        style: "currency",
+        currency: "CLP",
+        maximumFractionDigits: 0
+    });
+
+    // 1. Construir la causal del finiquito.
+
+    const partesCausal = [];
+
+    if (finiquito.causal.articulo) {
+        partesCausal.push(finiquito.causal.articulo);
+    }
+
+    partesCausal.push(finiquito.causal.nombre);
+
+    if (finiquito.subcausal?.nombre) {
+        partesCausal.push(finiquito.subcausal.nombre);
+    }
+
+    const causalHtml = escaparHtml(
+        partesCausal.join(" — ")
+    );
+
+    // 2. Construir los renglones económicos.
+
+    let total = 0;
+
+    const filasHtml = finiquito.conceptos.map(concepto => {
+
+        const monto = Number(concepto.monto);
+
+        if (!Number.isFinite(monto) || monto < 0) {
+            throw new Error(
+                `Monto inválido en el concepto: ${concepto.nombre}`
+            );
+        }
+
+        const esDescuento =
+            String(concepto.codigo).toUpperCase() === "DESCUENTOS";
+
+        total += esDescuento ? -monto : monto;
+
+        const montoTexto = formatoPesos.format(monto);
+
+        return `
+            <div style="
+                display:flex;
+                justify-content:space-between;
+                align-items:flex-start;
+                gap:20px;
+                margin:0 0 8px 0;
+            ">
+                <span>${escaparHtml(concepto.nombre)}</span>
+
+                <span style="white-space:nowrap;">
+                    ${esDescuento ? "− " : ""}
+                    ${montoTexto}
+                </span>
+            </div>
+        `;
+
+    }).join("");
+
+    // 3. Agregar el total al final.
+
+    const conceptosHtml = `
+        <div class="finiquito-conceptos">
+            ${filasHtml}
+
+            <div style="
+                display:flex;
+                justify-content:space-between;
+                gap:20px;
+                margin-top:14px;
+                padding-top:10px;
+                border-top:1px solid #777;
+                font-weight:bold;
+            ">
+                <span>TOTAL FINIQUITO</span>
+
+                <span style="white-space:nowrap;">
+                    ${formatoPesos.format(total)}
+                </span>
+            </div>
+        </div>
+    `;
+
+    return {
+        CAUSAL_FINIQUITO: causalHtml,
+        CONCEPTOS_FINIQUITO: conceptosHtml
+    };
+
+}
+
+
+
 
 async function abrirModalFiniquito(contratoId) {
 
@@ -3619,9 +3729,17 @@ async function abrirModalFiniquito(contratoId) {
 
             };
 
+            const variablesFiniquito =
+                construirVariablesFiniquito(finiquitoPendiente);
+            
             console.log(
-                "Datos de finiquito preparados:",
+                "Snapshot del finiquito:",
                 finiquitoPendiente
+            );
+            
+            console.log(
+                "Variables documentales del finiquito:",
+                variablesFiniquito
             );
 
             alert(
