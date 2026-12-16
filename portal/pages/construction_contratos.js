@@ -3304,7 +3304,7 @@ async function abrirModalFiniquito(contratoId) {
                                         value="${escapar(causal.id)}"
                                         data-codigo="${escapar(causal.codigo)}"
                                     >
-                                        ${escapar(causal.nombre)}
+                                        ${escapar(causal.codigo)} - ${escapar(causal.nombre)}
                                     </option>
                                 `).join("")}
 
