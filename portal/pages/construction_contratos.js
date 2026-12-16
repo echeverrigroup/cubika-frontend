@@ -3293,15 +3293,35 @@ async function abrirModalFiniquito(contratoId) {
 
                                     </label>
 
-                                    <input
-                                        type="number"
-                                        class="cubika-input"
-                                        data-concepto-monto
-                                        min="0"
-                                        step="1"
-                                        placeholder="0"
-                                        disabled
-                                    >
+                                    <div style="position:relative; width:100%;">
+
+                                        <span
+                                            data-prefijo-monto
+                                            style="
+                                                position:absolute;
+                                                left:12px;
+                                                top:50%;
+                                                transform:translateY(-50%);
+                                                color:#6b7280;
+                                                pointer-events:none;
+                                                font-size:14px;
+                                            "
+                                        >
+                                            ${concepto.codigo === "DESCUENTOS" ? "− $" : "$"}
+                                        </span>
+                                    
+                                        <input
+                                            type="number"
+                                            class="cubika-input"
+                                            data-concepto-monto
+                                            min="0"
+                                            step="1"
+                                            placeholder="0"
+                                            disabled
+                                            style="padding-left:42px; width:100%; box-sizing:border-box;"
+                                        >
+                                    
+                                    </div>
 
                                 </div>
 
@@ -3482,7 +3502,10 @@ async function abrirModalFiniquito(contratoId) {
                     Number.isFinite(valor) &&
                     valor >= 0
                 ) {
-                    total += valor;
+                    const esDescuento =
+                        fila.dataset.conceptoCodigo === "DESCUENTOS";
+                    
+                    total += esDescuento ? -valor : valor;
                 }
         
             });
