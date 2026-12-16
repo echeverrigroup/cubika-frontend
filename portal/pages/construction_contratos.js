@@ -951,7 +951,7 @@ contratosTodos
                                                 data-action="descargar"
                                                 data-contrato-id="${contrato.id}"
                                                 title="Descargar contrato"
-                                                aria-label="Descargar contrato"
+                                                aria-label="Descargar contrato original"
                                             >
                                                 <img
                                                     src="/img/icons/descargar.svg"
