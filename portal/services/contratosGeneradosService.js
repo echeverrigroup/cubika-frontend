@@ -238,6 +238,43 @@ async getAnexosByContrato(contratoMadreId) {
 
 
 
+    
+async getFiniquitoByContrato(contratoMadreId) {
+
+    const clienteId = obtenerTenantIdActual();
+
+    if (clienteId == null) {
+        throw new Error(
+            "No se pudo determinar la empresa activa."
+        );
+    }
+
+    const { data, error } = await supabase
+        .from(TABLE)
+        .select("*")
+        .eq("contrato_madre_id", contratoMadreId)
+        .eq("tipo_documento", "FINIQUITO")
+        .eq("cliente_id", clienteId)
+        .order("fecha_generacion", {
+            ascending: false
+        })
+        .limit(1);
+
+    if (error) {
+        console.error(
+            "Error al consultar finiquito:",
+            error
+        );
+
+        throw error;
+    }
+
+    return data?.[0] ?? null;
+},
+
+
+
+
 async actualizarPdf(anexoId, pdfUrl) {
 
     const clienteId = obtenerTenantIdActual();
@@ -357,6 +394,41 @@ async sincronizarEstado(id) {
 
     return data;
 },
+
+
+
+    
+async marcarFiniquitado(contratoId, finiquitoId) {
+
+    const clienteId = obtenerTenantIdActual();
+
+    if (clienteId == null) {
+        throw new Error(
+            "No se pudo determinar la empresa activa."
+        );
+    }
+
+    const { data, error } = await supabase.rpc(
+        "marcar_contrato_finiquitado",
+        {
+            p_contrato_id: contratoId,
+            p_finiquito_id: finiquitoId,
+            p_cliente_id: clienteId
+        }
+    );
+
+    if (error) {
+        console.error(
+            "Error al marcar contrato como finiquitado:",
+            error
+        );
+
+        throw error;
+    }
+
+    return data;
+},
+
 
    
 
