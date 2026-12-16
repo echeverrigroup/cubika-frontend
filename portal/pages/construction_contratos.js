@@ -1,6 +1,10 @@
 import { storageService } from "../js/services/storageService.js";
 
 import {
+    finiquitoCatalogosService
+} from "../services/finiquitoCatalogosService.js";
+
+import {
     globalService
 } from "../services/globalService.js";
 
@@ -105,6 +109,7 @@ from "../../js/supabaseClient.js";
 
 let contratosVisibles = [];
 
+let finiquitoPendiente = null;
 
 let contratoPendienteDeApertura = null;
 
@@ -996,6 +1001,23 @@ contratosTodos
                                                 </button>
                                             
                                                 <div class="cubika-more-menu" hidden>
+
+                                                ${
+                                                    determinarEstadoContrato(contrato) !== "FINIQUITADO"
+                                                        ? `
+                                                            <button
+                                                                type="button"
+                                                                class="cubika-more-item"
+                                                                data-action="finiquito"
+                                                                data-contrato-id="${contrato.id}"
+                                                            >
+                                                                Generar Finiquito
+                                                            </button>
+                                                
+                                                            <div class="cubika-more-divider"></div>
+                                                        `
+                                                        : ""
+                                                }
                                             
                                                     <button
                                                         type="button"
@@ -1313,6 +1335,26 @@ function configurarAccionesContratos() {
                 }
             
                 abrirSelectorPlantillaComplemento(contratoId);
+            }
+
+
+            if (accion === "finiquito") {
+            
+                const menu = boton.closest(".cubika-more-menu");
+            
+                if (menu) {
+            
+                    menu.hidden = true;
+            
+                    menu._cubikaBoton?.setAttribute("aria-expanded", "false");
+            
+                    if (menu._cubikaWrapper) {
+                        menu._cubikaWrapper.appendChild(menu);
+                    }
+                }
+            
+                abrirModalFiniquito(contratoId);
+                return;
             }
 
 
@@ -2976,6 +3018,480 @@ async function abrirSelectorPlantillaComplemento(contratoId) {
 
 }
 
+
+
+
+
+async function abrirModalFiniquito(contratoId) {
+
+    const contrato = contratosVisibles.find(
+        item => String(item.id) === String(contratoId)
+    );
+
+    if (!contrato) {
+        alert("No se encontró el contrato seleccionado.");
+        return;
+    }
+
+    if (determinarEstadoContrato(contrato) === "FINIQUITADO") {
+        alert("Este contrato ya se encuentra finiquitado.");
+        return;
+    }
+
+    let causales = [];
+    let conceptos = [];
+
+    try {
+
+        [causales, conceptos] = await Promise.all([
+            finiquitoCatalogosService.getCausales(),
+            finiquitoCatalogosService.getConceptos()
+        ]);
+
+    } catch (error) {
+
+        console.error("Error al cargar catálogos del finiquito:", error);
+
+        alert("No fue posible cargar los datos necesarios para generar el finiquito.");
+        return;
+    }
+
+    const escapar = valor => String(valor ?? "")
+        .replace(/&/g, "&amp;")
+        .replace(/</g, "&lt;")
+        .replace(/>/g, "&gt;")
+        .replace(/"/g, "&quot;")
+        .replace(/'/g, "&#039;");
+
+    const trabajadorNombre = [
+        contrato.worker?.nombres,
+        contrato.worker?.apellido_paterno,
+        contrato.worker?.apellido_materno
+    ].filter(Boolean).join(" ") || "Trabajador sin nombre";
+
+    const modal = document.createElement("div");
+
+    modal.className = "cubika-modal-overlay";
+
+    modal.innerHTML = `
+
+        <div
+            class="cubika-modal contrato-detalle-modal"
+            style="
+                width: min(760px, calc(100vw - 32px));
+                max-width: 760px;
+                max-height: 90vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            "
+        >
+
+            <div class="cubika-modal-header" style="flex-shrink: 0;">
+
+                <div>
+
+                    <h2>Generar Finiquito</h2>
+
+                    <span class="contrato-detalle-numero" style="display:block;">
+                        Contrato: ${escapar(contrato.numero_contrato ?? "Sin número")}
+                    </span>
+
+                    <span class="contrato-detalle-numero" style="display:block;">
+                        ${escapar(trabajadorNombre)}
+                    </span>
+
+                </div>
+
+                <button
+                    type="button"
+                    class="cubika-modal-close"
+                    aria-label="Cerrar"
+                    title="Cerrar"
+                >
+                    ×
+                </button>
+
+            </div>
+
+
+            <div
+                class="contrato-detalle-body"
+                style="
+                    flex: 1;
+                    min-height: 0;
+                    overflow-y: auto;
+                    padding: 20px;
+                "
+            >
+
+                <form id="formFiniquito">
+
+                    <section class="contrato-detalle-seccion">
+
+                        <h3>Causal de término</h3>
+
+                        <div class="form-group">
+
+                            <label for="causalFiniquito">
+                                Causal legal
+                            </label>
+
+                            <select
+                                id="causalFiniquito"
+                                class="cubika-select"
+                                required
+                            >
+
+                                <option value="">
+                                    Selecciona una causal
+                                </option>
+
+                                ${causales.map(causal => `
+                                    <option
+                                        value="${escapar(causal.id)}"
+                                        data-codigo="${escapar(causal.codigo)}"
+                                    >
+                                        ${escapar(causal.nombre)}
+                                    </option>
+                                `).join("")}
+
+                            </select>
+
+                        </div>
+
+
+                        <div
+                            class="form-group"
+                            id="grupoSubcausalFiniquito"
+                            style="display:none; margin-top:16px;"
+                        >
+
+                            <label for="subcausalFiniquito">
+                                Subcausal
+                            </label>
+
+                            <select
+                                id="subcausalFiniquito"
+                                class="cubika-select"
+                            >
+
+                                <option value="">
+                                    Selecciona una subcausal
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </section>
+
+
+                    <section
+                        class="contrato-detalle-seccion"
+                        style="margin-top:24px;"
+                    >
+
+                        <h3>Conceptos económicos</h3>
+
+                        <p style="margin-bottom:16px; color:#6b7280;">
+                            Selecciona los conceptos que deseas incorporar
+                            al finiquito e ingresa sus respectivos montos.
+                        </p>
+
+                        <div
+                            style="
+                                display:grid;
+                                grid-template-columns:minmax(0, 1fr) 180px;
+                                gap:10px;
+                                margin-bottom:10px;
+                                font-weight:600;
+                            "
+                        >
+                            <span>Concepto</span>
+                            <span>Monto (CLP)</span>
+                        </div>
+
+                        <div id="listaConceptosFiniquito">
+
+                            ${conceptos.map(concepto => `
+
+                                <div
+                                    data-concepto-row
+                                    data-concepto-id="${escapar(concepto.id)}"
+                                    data-concepto-codigo="${escapar(concepto.codigo)}"
+                                    data-concepto-nombre="${escapar(concepto.nombre)}"
+                                    style="
+                                        display:grid;
+                                        grid-template-columns:minmax(0, 1fr) 180px;
+                                        gap:10px;
+                                        align-items:center;
+                                        padding:10px 0;
+                                        border-top:1px solid #e5e7eb;
+                                    "
+                                >
+
+                                    <label
+                                        style="
+                                            display:flex;
+                                            align-items:center;
+                                            gap:9px;
+                                            cursor:pointer;
+                                        "
+                                    >
+
+                                        <input
+                                            type="checkbox"
+                                            data-concepto-check
+                                        >
+
+                                        <span>
+                                            ${escapar(concepto.nombre)}
+                                        </span>
+
+                                    </label>
+
+                                    <input
+                                        type="number"
+                                        class="cubika-input"
+                                        data-concepto-monto
+                                        min="0"
+                                        step="1"
+                                        placeholder="0"
+                                        disabled
+                                    >
+
+                                </div>
+
+                            `).join("")}
+
+                        </div>
+
+                    </section>
+
+                </form>
+
+            </div>
+
+
+            <div
+                class="cubika-modal-footer"
+                style="flex-shrink:0;"
+            >
+
+                <button
+                    type="button"
+                    class="btn-cubika-secondary"
+                    data-cerrar-finiquito
+                >
+                    Cancelar
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-cubika-green"
+                    id="btnValidarFiniquito"
+                >
+                    Validar datos
+                </button>
+
+            </div>
+
+        </div>
+
+    `;
+
+    document.body.appendChild(modal);
+
+
+    // Cierre del modal.
+
+    const cerrar = () => modal.remove();
+
+    modal.querySelector(".cubika-modal-close")
+        .addEventListener("click", cerrar);
+
+    modal.querySelector("[data-cerrar-finiquito]")
+        .addEventListener("click", cerrar);
+
+    modal.addEventListener("click", event => {
+        if (event.target === modal) cerrar();
+    });
+
+
+    // Cargar subcausales cuando corresponda.
+
+    const selectCausal = modal.querySelector("#causalFiniquito");
+    const grupoSubcausal = modal.querySelector("#grupoSubcausalFiniquito");
+    const selectSubcausal = modal.querySelector("#subcausalFiniquito");
+
+    selectCausal.addEventListener("change", async () => {
+
+        const opcion = selectCausal.selectedOptions[0];
+        const codigo = opcion?.dataset.codigo;
+
+        selectSubcausal.innerHTML = `
+            <option value="">Selecciona una subcausal</option>
+        `;
+
+        selectSubcausal.required = false;
+        grupoSubcausal.style.display = "none";
+
+        if (codigo !== "160_1") return;
+
+        grupoSubcausal.style.display = "block";
+        selectSubcausal.required = true;
+
+        selectSubcausal.disabled = true;
+
+        try {
+
+            const causalId = selectCausal.value;
+
+            const subcausales =
+                await finiquitoCatalogosService.getSubcausales(causalId);
+
+            selectSubcausal.innerHTML = `
+                <option value="">Selecciona una subcausal</option>
+
+                ${subcausales.map(subcausal => `
+                    <option value="${escapar(subcausal.id)}">
+                        ${escapar(subcausal.nombre)}
+                    </option>
+                `).join("")}
+            `;
+
+        } catch (error) {
+
+            console.error("Error al cargar subcausales:", error);
+
+            alert("No fue posible cargar las subcausales.");
+
+        } finally {
+
+            selectSubcausal.disabled = false;
+
+        }
+
+    });
+
+
+    // Habilitar el monto solo cuando el concepto esté seleccionado.
+
+    modal.querySelectorAll("[data-concepto-row]").forEach(fila => {
+
+        const checkbox = fila.querySelector("[data-concepto-check]");
+        const monto = fila.querySelector("[data-concepto-monto]");
+
+        checkbox.addEventListener("change", () => {
+
+            monto.disabled = !checkbox.checked;
+
+            if (!checkbox.checked) {
+                monto.value = "";
+            }
+
+        });
+
+    });
+
+
+    // Validar y preparar los datos.
+
+    modal.querySelector("#btnValidarFiniquito")
+        .addEventListener("click", () => {
+
+            const formulario = modal.querySelector("#formFiniquito");
+
+            if (!formulario.reportValidity()) return;
+
+            const causalSeleccionada =
+                causales.find(c => String(c.id) === selectCausal.value);
+
+            const subcausalSeleccionada =
+                selectSubcausal.value
+                    ? selectSubcausal.selectedOptions[0]?.textContent.trim()
+                    : null;
+
+            const conceptosSeleccionados = [];
+
+            modal.querySelectorAll("[data-concepto-row]").forEach(fila => {
+
+                const checkbox = fila.querySelector("[data-concepto-check]");
+                const monto = fila.querySelector("[data-concepto-monto]");
+
+                if (!checkbox.checked) return;
+
+                if (
+                    monto.value === "" ||
+                    !Number.isFinite(Number(monto.value)) ||
+                    Number(monto.value) < 0
+                ) {
+                    monto.setCustomValidity("Ingresa un monto válido.");
+                    monto.reportValidity();
+                    monto.setCustomValidity("");
+                    return;
+                }
+
+                conceptosSeleccionados.push({
+                    id: fila.dataset.conceptoId,
+                    codigo: fila.dataset.conceptoCodigo,
+                    nombre: fila.dataset.conceptoNombre,
+                    monto: Number(monto.value)
+                });
+
+            });
+
+            const filasSeleccionadas = modal.querySelectorAll(
+                "[data-concepto-check]:checked"
+            );
+
+            if (conceptosSeleccionados.length !== filasSeleccionadas.length) {
+                return;
+            }
+
+            if (!conceptosSeleccionados.length) {
+                alert("Selecciona al menos un concepto económico.");
+                return;
+            }
+
+            finiquitoPendiente = {
+
+                contrato_id: contrato.id,
+
+                causal: {
+                    id: causalSeleccionada.id,
+                    codigo: causalSeleccionada.codigo,
+                    nombre: causalSeleccionada.nombre,
+                    articulo: causalSeleccionada.articulo
+                },
+
+                subcausal: selectSubcausal.value
+                    ? {
+                        id: selectSubcausal.value,
+                        nombre: subcausalSeleccionada
+                    }
+                    : null,
+
+                conceptos: conceptosSeleccionados
+
+            };
+
+            console.log(
+                "Datos de finiquito preparados:",
+                finiquitoPendiente
+            );
+
+            alert(
+                "Los datos del finiquito fueron validados correctamente. " +
+                "La generación del documento se integrará en el siguiente paso."
+            );
+
+            cerrar();
+
+        });
+
+}
 
 
 
