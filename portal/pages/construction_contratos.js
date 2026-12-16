@@ -3069,6 +3069,24 @@ async function abrirModalFiniquito(contratoId) {
         contrato.worker?.apellido_materno
     ].filter(Boolean).join(" ") || "Trabajador sin nombre";
 
+
+    const fechaInicio = contrato.fecha_inicio
+        ? (() => {
+            const [anio, mes, dia] = contrato.fecha_inicio
+                .slice(0, 10)
+                .split("-")
+                .map(Number);
+    
+            return new Date(anio, mes - 1, dia)
+                .toLocaleDateString("es-CL");
+        })()
+        : "-";
+    
+    const cargoActual =
+        contrato.cargo_actual?.nombre ?? "-";
+    
+        
+
     const modal = document.createElement("div");
 
     modal.className = "cubika-modal-overlay";
@@ -3087,43 +3105,67 @@ async function abrirModalFiniquito(contratoId) {
             "
         >
 
-            <div class="cubika-modal-header" style="flex-shrink: 0;">
-
+            <div class="cubika-modal-header"
+                style="
+                    flex-shrink:0;
+                    display:grid;
+                    grid-template-columns:1fr 1fr auto;
+                    gap:24px;
+                    align-items:center;
+                "
+            >
+            
+                <!-- COLUMNA 1: CONTRATO Y TRABAJADOR -->
+            
                 <div>
-
+            
                     <h2>Generar Finiquito</h2>
-
+            
                     <span class="contrato-detalle-numero" style="display:block;">
                         Contrato: ${escapar(contrato.numero_contrato ?? "Sin número")}
                     </span>
-
+            
                     <span class="contrato-detalle-numero" style="display:block;">
                         ${escapar(trabajadorNombre)}
                     </span>
-
+            
                 </div>
-
-                <button
-                    type="button"
-                    class="cubika-modal-close"
-                    aria-label="Cerrar"
-                    title="Cerrar"
-                >
-                    ×
-                </button>
-
-            </div>
-
-
-            <div
-                class="contrato-detalle-body"
-                style="
-                    flex: 1;
-                    min-height: 0;
-                    overflow-y: auto;
-                    padding: 20px;
-                "
-            >
+            
+            
+                <!-- COLUMNA 2: INFORMACIÓN CONTRACTUAL -->
+            
+                <div style="display:flex; flex-direction:column; gap:5px;">
+            
+                    <span class="contrato-detalle-numero">
+                        Fecha de inicio: ${escapar(fechaInicio)}
+                    </span>
+            
+                    <span class="contrato-detalle-numero">
+                        Cargo actual: ${escapar(cargoActual)}
+                    </span>
+            
+                </div>
+                            <button
+                                type="button"
+                                class="cubika-modal-close"
+                                aria-label="Cerrar"
+                                title="Cerrar"
+                            >
+                                ×
+                            </button>
+            
+                        </div>
+            
+            
+                        <div
+                            class="contrato-detalle-body"
+                            style="
+                                flex: 1;
+                                min-height: 0;
+                                overflow-y: auto;
+                                padding: 20px;
+                            "
+                        >
 
                 <form id="formFiniquito">
 
@@ -3276,27 +3318,65 @@ async function abrirModalFiniquito(contratoId) {
 
             <div
                 class="cubika-modal-footer"
-                style="flex-shrink:0;"
+                style="
+                    flex-shrink:0;
+                    display:flex;
+                    justify-content:space-between;
+                    align-items:center;
+                    gap:16px;
+                "
             >
-
-                <button
-                    type="button"
-                    class="btn-cubika-secondary"
-                    data-cerrar-finiquito
-                >
-                    Cancelar
-                </button>
-
-                <button
-                    type="button"
-                    class="btn-cubika-green"
-                    id="btnValidarFiniquito"
-                >
-                    Validar datos
-                </button>
-
+            
+                <!-- TOTAL DINÁMICO -->
+            
+                <div style="display:flex; flex-direction:column; gap:3px;">
+            
+                    <span style="
+                        font-size:12px;
+                        color:#6b7280;
+                        font-weight:600;
+                    ">
+                        TOTAL FINIQUITO
+                    </span>
+            
+                    <strong
+                        id="totalFiniquito"
+                        style="
+                            font-size:20px;
+                            color:#16a34a;
+                            font-weight:700;
+                        "
+                    >
+                        $0
+                    </strong>
+            
+                </div>
+            
+            
+                <!-- BOTONES -->
+            
+                <div style="display:flex; gap:8px;">
+            
+                    <button
+                        type="button"
+                        class="btn-cubika-secondary"
+                        data-cerrar-finiquito
+                    >
+                        Cancelar
+                    </button>
+            
+                    <button
+                        type="button"
+                        class="btn-cubika-green"
+                        id="btnValidarFiniquito"
+                    >
+                        Validar datos
+                    </button>
+            
+                </div>
+            
             </div>
-
+            
         </div>
 
     `;
@@ -3376,24 +3456,63 @@ async function abrirModalFiniquito(contratoId) {
     });
 
 
-    // Habilitar el monto solo cuando el concepto esté seleccionado.
-
-    modal.querySelectorAll("[data-concepto-row]").forEach(fila => {
-
-        const checkbox = fila.querySelector("[data-concepto-check]");
-        const monto = fila.querySelector("[data-concepto-monto]");
-
-        checkbox.addEventListener("change", () => {
-
-            monto.disabled = !checkbox.checked;
-
-            if (!checkbox.checked) {
-                monto.value = "";
-            }
-
+        // Habilitar montos y calcular el total dinámicamente.
+        
+        const formatoPesos = new Intl.NumberFormat("es-CL", {
+            style: "currency",
+            currency: "CLP",
+            maximumFractionDigits: 0
         });
-
-    });
+        
+        const actualizarTotalFiniquito = () => {
+        
+            let total = 0;
+        
+            modal.querySelectorAll("[data-concepto-row]").forEach(fila => {
+        
+                const checkbox = fila.querySelector("[data-concepto-check]");
+                const monto = fila.querySelector("[data-concepto-monto]");
+        
+                if (!checkbox.checked) return;
+        
+                const valor = Number(monto.value);
+        
+                if (
+                    monto.value !== "" &&
+                    Number.isFinite(valor) &&
+                    valor >= 0
+                ) {
+                    total += valor;
+                }
+        
+            });
+        
+            modal.querySelector("#totalFiniquito").textContent =
+                formatoPesos.format(total);
+        
+        };
+        
+        
+        modal.querySelectorAll("[data-concepto-row]").forEach(fila => {
+        
+            const checkbox = fila.querySelector("[data-concepto-check]");
+            const monto = fila.querySelector("[data-concepto-monto]");
+        
+            checkbox.addEventListener("change", () => {
+        
+                monto.disabled = !checkbox.checked;
+        
+                if (!checkbox.checked) {
+                    monto.value = "";
+                }
+        
+                actualizarTotalFiniquito();
+        
+            });
+        
+            monto.addEventListener("input", actualizarTotalFiniquito);
+        
+        });
 
 
     // Validar y preparar los datos.
