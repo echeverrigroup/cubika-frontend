@@ -1823,6 +1823,10 @@ function abrirDetalleContrato(contratoId) {
 
 
                         <div class="contrato-detalle-item">
+
+                          <span>
+                                Causal de término
+                            </span>
                         
                             <strong>
                                 ${condicionesActuales.causal_termino ?? "-"}
@@ -3280,10 +3284,6 @@ async function abrirModalFiniquito(contratoId) {
                         <h3>Causal de término</h3>
 
                         <div class="form-group">
-
-                            <label for="causalFiniquito">
-                                Causal legal
-                            </label>
 
                             <select
                                 id="causalFiniquito"
