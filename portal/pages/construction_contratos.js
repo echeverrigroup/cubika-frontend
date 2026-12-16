@@ -950,8 +950,8 @@ contratosTodos
                                                 class="cubika-action"
                                                 data-action="descargar"
                                                 data-contrato-id="${contrato.id}"
-                                                title="Descargar contrato"
-                                                aria-label="Descargar contrato original"
+                                                title="Descargar contrato original"
+                                                aria-label="Descargar contrato"
                                             >
                                                 <img
                                                     src="/img/icons/descargar.svg"
@@ -1823,11 +1823,7 @@ function abrirDetalleContrato(contratoId) {
 
 
                         <div class="contrato-detalle-item">
-
-                            <span>
-                                Causal de término
-                            </span>
-
+                        
                             <strong>
                                 ${condicionesActuales.causal_termino ?? "-"}
                             </strong>
