@@ -82,6 +82,31 @@ export const plantillasDocumentoService = {
     },
 
 
+    async getCertificados() {
+
+    const clienteId = this.obtenerClienteId();
+
+    const { data, error } = await supabase
+        .from(TABLE)
+        .select(`
+            id,
+            nombre,
+            descripcion,
+            contenido,
+            formato_contenido,
+            archivo_docx_path
+        `)
+        .eq("cliente_id", clienteId)
+        .eq("tipo_documento", "CERTIFICADO")
+        .eq("estado", "Activo")
+        .order("nombre");
+
+    if (error) throw error;
+
+    return data;
+},
+
+
     async getById(id) {
 
         const clienteId = this.obtenerClienteId();
