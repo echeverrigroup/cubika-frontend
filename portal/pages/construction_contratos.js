@@ -3715,7 +3715,7 @@ async function abrirModalFiniquito(contratoId) {
     // Validar y preparar los datos.
 
     modal.querySelector("#btnValidarFiniquito")
-        .addEventListener("click", () => {
+    .addEventListener("click", async () => {
 
             const formulario = modal.querySelector("#formFiniquito");
 
