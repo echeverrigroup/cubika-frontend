@@ -4000,27 +4000,6 @@ async function abrirModalFiniquito(contratoId) {
             
             }
 
-            
-            const variablesFiniquito =
-                construirVariablesFiniquito(finiquitoPendiente);
-            
-            console.log(
-                "Snapshot del finiquito:",
-                finiquitoPendiente
-            );
-            
-            console.log(
-                "Variables documentales del finiquito:",
-                variablesFiniquito
-            );
-
-            alert(
-                "Los datos del finiquito fueron validados correctamente. " +
-                "La generación del documento se integrará en el siguiente paso."
-            );
-
-            cerrar();
-
         });
 
 }
