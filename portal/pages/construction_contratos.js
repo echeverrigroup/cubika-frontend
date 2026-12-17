@@ -3150,13 +3150,17 @@ async function abrirModalFiniquito(contratoId) {
 
     let causales = [];
     let conceptos = [];
+    let plantillas = [];
+    
 
     try {
 
-        [causales, conceptos] = await Promise.all([
+        [causales, conceptos, plantillas] = await Promise.all([
             finiquitoCatalogosService.getCausales(),
-            finiquitoCatalogosService.getConceptos()
+            finiquitoCatalogosService.getConceptos(),
+            plantillasDocumentoService.getAll()
         ]);
+        
 
     } catch (error) {
 
@@ -3165,6 +3169,35 @@ async function abrirModalFiniquito(contratoId) {
         alert("No fue posible cargar los datos necesarios para generar el finiquito.");
         return;
     }
+
+
+    const plantillasFiniquito = plantillas.filter(plantilla => {
+
+        return (
+            String(plantilla.tipo_documento ?? "")
+                .trim()
+                .toUpperCase() === "FINIQUITO" &&
+    
+            String(plantilla.estado ?? "")
+                .trim()
+                .toUpperCase() === "ACTIVO" &&
+    
+            String(plantilla.formato_contenido ?? "")
+                .trim()
+                .toUpperCase() === "HTML"
+        );
+
+
+        if (!plantillasFiniquito.length) {
+            alert(
+                "No existen plantillas FINIQUITO activas en formato HTML."
+            );
+            return;
+        }
+        
+    
+    });
+    
 
     const escapar = valor => String(valor ?? "")
         .replace(/&/g, "&amp;")
@@ -3278,6 +3311,41 @@ async function abrirModalFiniquito(contratoId) {
                         >
 
                 <form id="formFiniquito">
+
+
+                    <section class="contrato-detalle-seccion">
+
+                        <h3>Plantilla del documento</h3>
+                    
+                        <div class="form-group">
+                    
+                            <label for="plantillaFiniquito">
+                                Plantilla FINIQUITO
+                            </label>
+                    
+                            <select
+                                id="plantillaFiniquito"
+                                class="cubika-select"
+                                required
+                            >
+                    
+                                <option value="">
+                                    Selecciona una plantilla
+                                </option>
+                    
+                                ${plantillasFiniquito.map(plantilla => `
+                                    <option value="${escapar(plantilla.id)}">
+                                        ${escapar(plantilla.nombre)}
+                                    </option>
+                                `).join("")}
+                    
+                            </select>
+                    
+                        </div>
+                    
+                    </section>
+
+
 
                     <section class="contrato-detalle-seccion">
 
