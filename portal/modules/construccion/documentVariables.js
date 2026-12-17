@@ -120,6 +120,15 @@ export const DOCUMENT_VARIABLES = {
         "CAUSAL_TERMINO",
         "OBSERVACIONES"
     ],
+    
+
+    FINIQUITO: [
+        "CAUSAL_FINIQUITO",
+        "CONCEPTOS_FINIQUITO",
+        "FINAL_FINIQUITO",
+        "TEXTO_LIBRE_FINIQUITO"
+    ],
+
 
     FIRMAS: [
         "FIRMA_EMPLEADOR",
@@ -557,6 +566,24 @@ definirVariables(["CONDICION_TERMINO_NUEVA"], {
     modalidades: ["RENOVACION"],
     descripcion: "Nueva condición de término establecida mediante la renovación"
 });
+
+
+// FINIQUITO: variables exclusivas del documento de término laboral.
+definirVariables(DOCUMENT_VARIABLES.FINIQUITO, {
+    categoria: "FINIQUITO",
+    contexto: "CURRENT",
+    documentos: ["FINIQUITO"],
+    descripcion: {
+        CAUSAL_FINIQUITO: "Causal legal y subcausal de término laboral",
+        CONCEPTOS_FINIQUITO: "Detalle de conceptos, descuentos y total del finiquito",
+        FINAL_FINIQUITO: "Fecha efectiva de término laboral expresada en palabras",
+        TEXTO_LIBRE_FINIQUITO: "Texto adicional ingresado por el usuario para el finiquito"
+    },
+    formato: "texto"
+});
+
+// Los conceptos se reemplazan como HTML.
+metadata.CONCEPTOS_FINIQUITO.formato = "html";
 
 
 // FIRMAS: marcadores procesados por el flujo de firmas existente.
