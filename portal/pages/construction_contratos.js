@@ -3403,6 +3403,40 @@ async function abrirModalFiniquito(contratoId) {
                     </section>
 
 
+                    <section class="contrato-detalle-seccion">
+                    
+                        <h3>Antecedentes del término</h3>
+                    
+                        <div class="form-group">
+                            <label for="fechaFinalFiniquito">
+                                Fecha efectiva de término
+                            </label>
+                    
+                            <input
+                                type="date"
+                                id="fechaFinalFiniquito"
+                                class="cubika-input"
+                                required
+                            >
+                        </div>
+                    
+                        <div class="form-group" style="margin-top:16px;">
+                            <label for="textoLibreFiniquito">
+                                Texto adicional del finiquito
+                            </label>
+                    
+                            <textarea
+                                id="textoLibreFiniquito"
+                                class="cubika-input"
+                                rows="4"
+                                placeholder="Ingresa aquí el texto adicional que deseas incorporar al documento..."
+                                style="width:100%; resize:vertical;"
+                            ></textarea>
+                        </div>
+                    
+                    </section>
+
+
                     <section
                         class="contrato-detalle-seccion"
                         style="margin-top:24px;"
@@ -3781,6 +3815,17 @@ async function abrirModalFiniquito(contratoId) {
             }
             
             const plantillaId = selectPlantilla.value;
+
+            const fechaFinalFiniquito =
+                modal.querySelector("#fechaFinalFiniquito").value;
+            
+            const textoLibreFiniquito =
+                modal.querySelector("#textoLibreFiniquito").value.trim();
+            
+            if (!fechaFinalFiniquito) {
+                alert("Ingresa la fecha efectiva de término laboral.");
+                return;
+            }
             
 
             finiquitoPendiente = {
@@ -3788,6 +3833,10 @@ async function abrirModalFiniquito(contratoId) {
                 contrato_id: contrato.id,
             
                 plantilla_id: plantillaId,
+
+                fecha_termino_efectiva: fechaFinalFiniquito,
+
+                texto_libre: textoLibreFiniquito,
             
                 causal: {
                     id: causalSeleccionada.id,
