@@ -3122,9 +3122,21 @@ function construirVariablesFiniquito(finiquito) {
         </div>
     `;
 
+    const fechaFinal = finiquito.fecha_termino_efectiva
+    ? new Date(`${finiquito.fecha_termino_efectiva}T00:00:00`)
+        .toLocaleDateString("es-CL")
+    : "";
+
+    const fechaFinal = finiquito.fecha_termino_efectiva
+        ? new Date(`${finiquito.fecha_termino_efectiva}T00:00:00`)
+            .toLocaleDateString("es-CL")
+        : "";
+    
     return {
         CAUSAL_FINIQUITO: causalHtml,
-        CONCEPTOS_FINIQUITO: conceptosHtml
+        CONCEPTOS_FINIQUITO: conceptosHtml,
+        FINAL_FINIQUITO: fechaFinal,
+        TEXTO_LIBRE_FINIQUITO: escaparHtml(finiquito.texto_libre || "")
     };
 
 }
