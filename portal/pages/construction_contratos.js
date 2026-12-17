@@ -3772,13 +3772,6 @@ async function abrirModalFiniquito(contratoId) {
             }
 
 
-            const selectPlantilla = modal.querySelector("#plantillaFiniquito");
-
-            if (!selectPlantilla?.value) {
-                alert("Selecciona una plantilla para generar el finiquito.");
-                return;
-            }
-
 
             const selectPlantilla = modal.querySelector("#plantillaFiniquito");
 
