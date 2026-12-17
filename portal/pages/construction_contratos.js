@@ -3771,28 +3771,186 @@ async function abrirModalFiniquito(contratoId) {
                 return;
             }
 
+
+            const selectPlantilla = modal.querySelector("#plantillaFiniquito");
+
+            if (!selectPlantilla?.value) {
+                alert("Selecciona una plantilla para generar el finiquito.");
+                return;
+            }
+
+
+            const selectPlantilla = modal.querySelector("#plantillaFiniquito");
+
+            if (!selectPlantilla?.value) {
+                alert("Selecciona una plantilla para generar el finiquito.");
+                return;
+            }
+            
+            const plantillaId = selectPlantilla.value;
+            
+
             finiquitoPendiente = {
 
                 contrato_id: contrato.id,
-
+            
+                plantilla_id: plantillaId,
+            
                 causal: {
                     id: causalSeleccionada.id,
                     codigo: causalSeleccionada.codigo,
                     nombre: causalSeleccionada.nombre,
                     articulo: causalSeleccionada.articulo
                 },
-
+            
                 subcausal: selectSubcausal.value
                     ? {
                         id: selectSubcausal.value,
                         nombre: subcausalSeleccionada
                     }
                     : null,
-
+            
                 conceptos: conceptosSeleccionados
-
+            
             };
+            
+            
+            try {
+            
+                const boton = modal.querySelector("#btnValidarFiniquito");
+            
+                boton.disabled = true;
+                boton.textContent = "Preparando documento...";
+            
+                // 1. Recuperar la plantilla completa.
+            
+                const plantillaCompleta =
+                    await plantillasDocumentoService.getById(plantillaId);
+            
+                if (!plantillaCompleta) {
+                    throw new Error("No fue posible recuperar la plantilla seleccionada.");
+                }
+            
+                if (
+                    String(plantillaCompleta.tipo_documento ?? "")
+                        .trim()
+                        .toUpperCase() !== "FINIQUITO"
+                ) {
+                    throw new Error("La plantilla seleccionada no corresponde a un FINIQUITO.");
+                }
+            
+                // 2. Construir las variables documentales.
+            
+                const variablesFiniquito =
+                    construirVariablesFiniquito(finiquitoPendiente);
+            
+                // 3. Reemplazar las variables en la plantilla.
+            
+                const contenidoHtml = reemplazarVariables(
+                    plantillaCompleta.contenido,
+                    variablesFiniquito
+                );
+            
+                if (!contenidoHtml?.trim()) {
+                    throw new Error("La plantilla no generó contenido.");
+                }
+            
+                // 4. Recuperar los datos de la empresa.
+            
+                const empresa = await empresasService.getById(
+                    contrato.empresa_id
+                );
+            
+                if (!empresa) {
+                    throw new Error("No fue posible recuperar los datos de la empresa.");
+                }
+            
+                const logoUrl = empresa.logo_path
+                    ? await storageService.createSignedUrlLogo(
+                        empresa.logo_path
+                    )
+                    : null;
+            
+                // 5. Construir el documento HTML.
+            
+                const documentoPdfHtml = await construirDocumentoHtml(
+                    contenidoHtml,
+                    logoUrl,
+                    empresa.nombre ?? "",
+                    "FINIQUITO"
+                );
+            
+                // 6. Generar el PDF.
+            
+                const response = await fetch(
+                    "https://api.cubika.cl/api/pdf",
+                    {
+                        method: "POST",
+                        headers: {
+                            "Content-Type": "application/json"
+                        },
+                        body: JSON.stringify({
+                            html: documentoPdfHtml
+                        })
+                    }
+                );
+            
+                if (!response.ok) {
+                    const detalle = await response.text();
+            
+                    throw new Error(
+                        `Error generando PDF (${response.status}): ${detalle}`
+                    );
+                }
+            
+                const pdfBlob = await response.blob();
+            
+                if (!pdfBlob.size) {
+                    throw new Error("La API devolvió un PDF vacío.");
+                }
+            
+                // 7. Conservar los datos temporalmente.
+            
+                finiquitoPendiente = {
+                    ...finiquitoPendiente,
+                    variables: variablesFiniquito,
+                    contenido_html: contenidoHtml,
+                    pdfBlob
+                };
+            
+                console.log(
+                    "Finiquito preparado:",
+                    finiquitoPendiente
+                );
+            
+                // Por ahora, abrir el PDF para verificar su contenido.
+                const pdfUrl = URL.createObjectURL(pdfBlob);
+            
+                window.open(pdfUrl, "_blank");
+            
+                boton.disabled = false;
+                boton.textContent = "Validar datos";
+            
+            } catch (error) {
+            
+                console.error(
+                    "Error al preparar el PDF del finiquito:",
+                    error
+                );
+            
+                alert(
+                    "No fue posible generar la vista previa del finiquito. " +
+                    (error.message ?? "Revisa la consola para más detalles.")
+                );
+            
+                const boton = modal.querySelector("#btnValidarFiniquito");
+            
+                boton.disabled = false;
+                boton.textContent = "Validar datos";
+            
+            }
 
+            
             const variablesFiniquito =
                 construirVariablesFiniquito(finiquitoPendiente);
             
