@@ -3127,10 +3127,6 @@ function construirVariablesFiniquito(finiquito) {
         .toLocaleDateString("es-CL")
     : "";
 
-    const fechaFinal = finiquito.fecha_termino_efectiva
-        ? new Date(`${finiquito.fecha_termino_efectiva}T00:00:00`)
-            .toLocaleDateString("es-CL")
-        : "";
     
     return {
         CAUSAL_FINIQUITO: causalHtml,
