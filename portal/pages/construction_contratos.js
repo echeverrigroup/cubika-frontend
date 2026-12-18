@@ -3888,18 +3888,42 @@ async function abrirModalFiniquito(contratoId) {
                 ) {
                     throw new Error("La plantilla seleccionada no corresponde a un FINIQUITO.");
                 }
-            
-                // 2. Construir las variables documentales.
-            
+
+                
+                // 2. Recuperar las variables históricas del contrato madre.
+                
+                const variablesContrato = contrato.variables || {};
+                
+                if (
+                    typeof variablesContrato !== "object" ||
+                    Array.isArray(variablesContrato)
+                ) {
+                    throw new Error(
+                        "Las variables históricas del contrato no tienen un formato válido."
+                    );
+                }
+                
+                // 3. Construir las variables propias del finiquito.
+                
                 const variablesFiniquito =
                     construirVariablesFiniquito(finiquitoPendiente);
-            
-                // 3. Reemplazar las variables en la plantilla.
-            
+                
+                
+                // 4. Combinar ambas fuentes.
+                // Las variables del finiquito tienen prioridad ante cualquier coincidencia.
+                
+                const variablesCompletas = {
+                    ...variablesContrato,
+                    ...variablesFiniquito
+                };
+                
+                // 5. Reemplazar las variables en la plantilla.
+                
                 const contenidoHtml = reemplazarVariables(
                     plantillaCompleta.contenido,
-                    variablesFiniquito
+                    variablesCompletas
                 );
+                
             
                 if (!contenidoHtml?.trim()) {
                     throw new Error("La plantilla no generó contenido.");
