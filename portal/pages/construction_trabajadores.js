@@ -7,6 +7,7 @@ import {
     getSortClass
 
 }
+from "../utils/tableSort.js";
 
 
 import {
@@ -15,7 +16,6 @@ import {
 } from "../utils/rutFormatter.js";
 
 
-from "../utils/tableSort.js";
 
 import {
     renderCargosTab,
