@@ -1713,6 +1713,16 @@ async function actualizarTrabajador(id) {
     }
 
 
+    if (esTipoDocumentoRut() && !validarRut(rut)) {
+    
+        setModalError(
+            "El RUT ingresado no es válido. Verifique el número y su dígito verificador."
+        );
+    
+        return false;
+    }
+
+
     if (!tipo_documento_id) {
 
         setModalError(
