@@ -8,6 +8,13 @@ import {
 
 }
 
+
+import {
+    vincularFormatoRut,
+    validarRut
+} from "../utils/rutFormatter.js";
+
+
 from "../utils/tableSort.js";
 
 import {
@@ -737,6 +744,8 @@ export async function mostrarFormularioNuevoTrabajador(
 
     await cargarRegiones();
 
+    configurarFormatoRutTrabajador();
+
     configurarNacionalidadChilena();
 
         document
@@ -801,6 +810,7 @@ async function obtenerFormularioTrabajador(trabajador = null) {
                 ${tiposDocumento.map(tipo => `
                     <option
                         value="${tipo.id}"
+                        data-codigo="${tipo.codigo}"
                         ${trabajador?.tipo_documento_id === tipo.id
                             ? "selected"
                             : ""}>
@@ -1202,6 +1212,20 @@ async function obtenerFormularioTrabajador(trabajador = null) {
 
 
 
+function configurarFormatoRutTrabajador() {
+
+    const inputRut = document.getElementById("rut");
+
+    const selectorDocumento =
+        document.getElementById("tipo_documento_id");
+
+    vincularFormatoRut(
+        inputRut,
+        selectorDocumento
+    );
+}
+
+
 async function crearTrabajador(desdeWizard = false) {
 
     const rut =
@@ -1348,6 +1372,19 @@ async function crearTrabajador(desdeWizard = false) {
 
     }
 
+    
+
+    if (esTipoDocumentoRut() && !validarRut(rut)) {
+    
+        setModalError(
+            "El RUT ingresado no es válido. Verifique el número y su dígito verificador."
+        );
+    
+        return false;
+    }
+
+    
+
     if (!tipo_documento_id) {
 
         setModalError(
@@ -1474,6 +1511,10 @@ async function editarTrabajador(id) {
             actualizarTrabajador(id)
 
     });
+    
+
+    configurarFormatoRutTrabajador();
+    
 
     await cargarRegiones(
         trabajador.region_id
@@ -1509,6 +1550,15 @@ async function editarTrabajador(id) {
     
         );
 
+}
+
+
+function esTipoDocumentoRut() {
+
+    return document
+        .getElementById("tipo_documento_id")
+        ?.selectedOptions[0]
+        ?.dataset.codigo === "RUT";
 }
 
 
