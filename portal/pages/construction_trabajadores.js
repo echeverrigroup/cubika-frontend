@@ -744,6 +744,8 @@ export async function mostrarFormularioNuevoTrabajador(
 
     await cargarRegiones();
 
+    configurarCuentaRutTrabajador();
+
     configurarFormatoRutTrabajador();
 
     configurarNacionalidadChilena();
@@ -811,7 +813,11 @@ async function obtenerFormularioTrabajador(trabajador = null) {
                     <option
                         value="${tipo.id}"
                         data-codigo="${tipo.codigo}"
-                        ${trabajador?.tipo_documento_id === tipo.id
+                        ${(
+                            trabajador
+                                ? trabajador.tipo_documento_id === tipo.id
+                                : tipo.codigo === "RUT"
+                        )
                             ? "selected"
                             : ""}>
                         ${tipo.nombre}
@@ -1223,6 +1229,91 @@ function configurarFormatoRutTrabajador() {
         inputRut,
         selectorDocumento
     );
+}
+
+
+function configurarCuentaRutTrabajador() {
+
+    const inputRut = document.getElementById("rut");
+
+    const selectTipoDocumento =
+        document.getElementById("tipo_documento_id");
+
+    const selectTipoCuenta =
+        document.getElementById("tipo_cuenta_id");
+
+    const inputNumeroCuenta =
+        document.getElementById("numero_cuenta");
+
+    if (
+        !inputRut ||
+        !selectTipoDocumento ||
+        !selectTipoCuenta ||
+        !inputNumeroCuenta
+    ) return;
+
+
+    function esCuentaRut() {
+
+        return selectTipoCuenta
+            .selectedOptions[0]
+            ?.textContent
+            .trim()
+            .toUpperCase() === "CUENTA RUT";
+
+    }
+
+
+    function actualizarNumeroCuenta() {
+
+        if (!esCuentaRut()) {
+
+            inputNumeroCuenta.readOnly = false;
+
+            return;
+        }
+
+        inputNumeroCuenta.readOnly = true;
+
+        const esRut =
+            selectTipoDocumento
+                .selectedOptions[0]
+                ?.dataset.codigo === "RUT";
+
+        if (!esRut) {
+
+            inputNumeroCuenta.value = "";
+
+            return;
+        }
+
+        const cuerpoRut = inputRut.value
+            .split("-")[0]
+            .replace(/\D/g, "");
+
+        inputNumeroCuenta.value = cuerpoRut;
+
+    }
+
+
+    selectTipoCuenta.addEventListener(
+        "change",
+        actualizarNumeroCuenta
+    );
+
+    inputRut.addEventListener(
+        "input",
+        actualizarNumeroCuenta
+    );
+
+    selectTipoDocumento.addEventListener(
+        "change",
+        actualizarNumeroCuenta
+    );
+
+
+    actualizarNumeroCuenta();
+
 }
 
 
