@@ -1285,14 +1285,6 @@ function obtenerFormularioConstructora(constructora = null) {
                                 Dirección
                             </label>
 
-                            <div class="form-group">
-                                <label>Dirección</label>
-                                <input
-                                    id="direccion"
-                                    type="text"
-                                    class="cubika-input"
-                                    value="${constructora?.direccion ?? ""}">
-                            </div>
 
                             <label style="
                                 display:flex;
