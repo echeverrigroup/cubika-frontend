@@ -1247,7 +1247,7 @@ function obtenerFormularioConstructora(constructora = null) {
                 <!-- COLUMNA 2: REPRESENTANTE -->
                 <div class="empresa-section">
 
-                    <h3>Datos del Representante Legal</h3>
+                    <h3>Representante Legal</h3>
 
                     <div class="form-group">
                         <label>Nombre del Representante</label>
@@ -1271,14 +1271,6 @@ function obtenerFormularioConstructora(constructora = null) {
 
                     <div class="form-group">
 
-                        <div style="
-                            display:flex;
-                            justify-content:space-between;
-                            align-items:center;
-                            gap:12px;
-                            flex-wrap:wrap;
-                        ">
-
                             <label for="direccionRepresentante">
                                 Dirección
                             </label>
@@ -1297,7 +1289,7 @@ function obtenerFormularioConstructora(constructora = null) {
                                     type="checkbox"
                                     ${usarDireccionConstructora ? "checked" : ""}>
 
-                                Usar dirección de Constructora
+                                Usar la misma dirección de Constructora
 
                             </label>
 
