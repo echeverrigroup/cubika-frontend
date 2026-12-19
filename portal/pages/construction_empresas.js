@@ -686,6 +686,26 @@ export async function mostrarFormularioNuevaEmpresa(
 
     }
 
+
+    else {
+
+        await cargarRegionesEmpresa();
+    
+        document
+            .getElementById("region")
+            .addEventListener(
+                "change",
+                async e => {
+    
+                    await cargarComunasEmpresa(
+                        e.target.value
+                    );
+    
+                }
+            );
+    
+    }
+
 }
 
 
@@ -1196,6 +1216,38 @@ function obtenerFormularioConstructora(constructora = null) {
                             value="${constructora?.direccion ?? ""}">
                     </div>
 
+                    <div class="cubika-form-grid">
+                    
+                        <div class="form-group">
+                            <label>Región</label>
+                    
+                            <select
+                                id="region"
+                                class="cubika-select">
+                    
+                                <option value="">
+                                    Seleccione una región
+                                </option>
+                    
+                            </select>
+                        </div>
+                    
+                        <div class="form-group">
+                            <label>Comuna</label>
+                    
+                            <select
+                                id="comuna"
+                                class="cubika-select">
+                    
+                                <option value="">
+                                    Seleccione una comuna
+                                </option>
+                    
+                            </select>
+                        </div>
+                    
+                    </div>
+
                 </div>
 
                 <!-- COLUMNA 2: REPRESENTANTE -->
@@ -1585,6 +1637,32 @@ async function editarEmpresa(id) {
                 }
             );
 
+    }
+
+    else {
+
+        await cargarRegionesEmpresa(
+            empresa.region_id
+        );
+    
+        await cargarComunasEmpresa(
+            empresa.region_id,
+            empresa.comuna_id
+        );
+    
+        document
+            .getElementById("region")
+            .addEventListener(
+                "change",
+                async e => {
+    
+                    await cargarComunasEmpresa(
+                        e.target.value
+                    );
+    
+                }
+            );
+    
     }
 
 }
@@ -2109,6 +2187,16 @@ async function crearConstructora() {
                 ?.value
                 ?.trim(),
 
+        region_id:
+            document
+                .getElementById("region")
+                ?.value || null,
+        
+        comuna_id:
+            document
+                .getElementById("comuna")
+                ?.value || null,
+
         estado: "Activo"
 
     };
@@ -2198,7 +2286,19 @@ async function actualizarConstructora(id) {
             document
                 .getElementById("direccion")
                 ?.value
-                ?.trim()
+                ?.trim(),
+
+        region_id:
+    document
+        .getElementById("region")
+        ?.value || null,
+
+comuna_id:
+    document
+        .getElementById("comuna")
+        ?.value || null
+
+        
 
     };
 
