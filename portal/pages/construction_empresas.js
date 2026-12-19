@@ -1281,7 +1281,7 @@ function obtenerFormularioConstructora(constructora = null) {
                                     flex-wrap:wrap;
                                 ">
 
-                            <label for="direccionRepresentante">
+                            <label>
                                 Dirección
                             </label>
 
