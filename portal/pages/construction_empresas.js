@@ -1276,13 +1276,23 @@ function obtenerFormularioConstructora(constructora = null) {
                                     justify-content:space-between;
                                     align-items:center;
                                     gap:6px;
-                                    margin-top:5px;
+                                    margin-top:0;
+                                    margin-bottom:0;
                                     flex-wrap:wrap;
                                 ">
 
                             <label for="direccionRepresentante">
                                 Dirección
                             </label>
+
+                            <div class="form-group">
+                                <label>Dirección</label>
+                                <input
+                                    id="direccion"
+                                    type="text"
+                                    class="cubika-input"
+                                    value="${constructora?.direccion ?? ""}">
+                            </div>
 
                             <label style="
                                 display:flex;
