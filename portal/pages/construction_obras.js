@@ -445,7 +445,8 @@ async function obtenerFormularioObra(
             </div>
 
 
-            <div class="form-group-2">
+            <div class="form-group-2"
+                style="display:none;">
                 
                     <label>Descripción</label>
 
