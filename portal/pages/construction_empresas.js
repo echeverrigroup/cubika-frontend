@@ -1289,7 +1289,7 @@ function obtenerFormularioConstructora(constructora = null) {
                                 display:flex;
                                 justify-content:space-between;
                                 align-items:center;
-                                gap:6px;
+                                gap:3px;
                                 margin-top:0;
                                 margin-bottom:0;
                                 font-size:12px;
@@ -1300,7 +1300,6 @@ function obtenerFormularioConstructora(constructora = null) {
                                 <input
                                     id="usarDireccionConstructora"
                                     type="checkbox"
-                                    class="cubika-input"
                                     ${usarDireccionConstructora ? "checked" : ""}>
 
                                 Usar la misma dirección de Constructora
