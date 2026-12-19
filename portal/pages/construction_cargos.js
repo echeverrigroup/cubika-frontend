@@ -258,6 +258,32 @@ async function cargarCargos(container) {
 }
 
 
+
+function configurarNombreEnMayusculas() {
+
+    const inputNombre = document.getElementById("nombre");
+
+    if (!inputNombre) return;
+
+    // Normalizar también al editar.
+    inputNombre.value = inputNombre.value.toUpperCase();
+
+    // Convertir automáticamente mientras se escribe o pega.
+    inputNombre.addEventListener("input", () => {
+
+        const posicion = inputNombre.selectionStart;
+
+        inputNombre.value = inputNombre.value.toUpperCase();
+
+        // Mantener la posición del cursor.
+        inputNombre.setSelectionRange(posicion, posicion);
+
+    });
+
+}
+
+
+
 // ============================================================
 // NUEVO CARGO
 // ============================================================
@@ -298,6 +324,8 @@ export async function mostrarFormularioNuevoCargo(
 
     });
 
+        configurarNombreEnMayusculas();
+
 }
 
 
@@ -328,6 +356,8 @@ async function editarCargo(id, container) {
             actualizarCargo(id, container)
 
     });
+
+        configurarNombreEnMayusculas();
 
 }
 
