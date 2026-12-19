@@ -960,31 +960,71 @@ contratosTodos
                                             </button>
                                     
                                     
-                                            <!-- AÑADIR ANEXO -->
-                                            ${
-                                                determinarEstadoContrato(contrato) !== "FINIQUITADO"
-                                                    ? `
-                                                        <button
-                                                            type="button"
-                                                            class="cubika-action"
-                                                            data-action="anexo"
-                                                            data-contrato-id="${contrato.id}"
-                                                            title="Añadir anexo"
-                                                            aria-label="Añadir anexo"
-                                                        >
-                                                            <img
-                                                                src="/img/icons/anexo.svg"
-                                                                alt=""
-                                                            >
-                                                        </button>
-                                                    `
-                                                    : ""
-                                            }
-                                    
-                                    
+                                                                                        <!-- DOCUMENTOS Y ANEXOS -->
+                                            <div class="cubika-more-wrapper">
+
+                                                <button
+                                                    type="button"
+                                                    class="cubika-action"
+                                                    data-action="anexo-menu"
+                                                    data-contrato-id="${contrato.id}"
+                                                    title="Documentos y anexos"
+                                                    aria-label="Documentos y anexos"
+                                                    aria-expanded="false"
+                                                >
+                                                    <img
+                                                        src="/img/icons/anexo.svg"
+                                                        alt=""
+                                                    >
+                                                </button>
+
+                                                <div class="cubika-more-menu" hidden>
+
+                                                    ${
+                                                        determinarEstadoContrato(contrato) !== "FINIQUITADO"
+                                                            ? `
+                                                                <button
+                                                                    type="button"
+                                                                    class="cubika-more-item"
+                                                                    data-action="anexo"
+                                                                    data-contrato-id="${contrato.id}"
+                                                                >
+                                                                    Añadir Anexo
+                                                                </button>
+
+                                                                <div class="cubika-more-divider"></div>
+                                                            `
+                                                            : ""
+                                                    }
+
+                                                    <button
+                                                        type="button"
+                                                        class="cubika-more-item"
+                                                        data-action="complemento"
+                                                        data-contrato-id="${contrato.id}"
+                                                    >
+                                                        Añadir Complemento
+                                                    </button>
+
+                                                    <div class="cubika-more-divider"></div>
+
+                                                    <button
+                                                        type="button"
+                                                        class="cubika-more-item"
+                                                        disabled
+                                                        title="Próximamente"
+                                                    >
+                                                        Generar Certificado
+                                                    </button>
+
+                                                </div>
+
+                                            </div>
+
+
                                             <!-- MÁS ACCIONES -->
                                             <div class="cubika-more-wrapper">
-                                            
+
                                                 <button
                                                     type="button"
                                                     class="cubika-action"
@@ -999,37 +1039,26 @@ contratosTodos
                                                         alt=""
                                                     >
                                                 </button>
-                                            
+
                                                 <div class="cubika-more-menu" hidden>
 
-                                                ${
-                                                    determinarEstadoContrato(contrato) !== "FINIQUITADO"
-                                                        ? `
-                                                            <button
-                                                                type="button"
-                                                                class="cubika-more-item"
-                                                                data-action="finiquito"
-                                                                data-contrato-id="${contrato.id}"
-                                                            >
-                                                                Generar Finiquito
-                                                            </button>
-                                                
-                                                            <div class="cubika-more-divider"></div>
-                                                        `
-                                                        : ""
-                                                }
-                                            
-                                                    <button
-                                                        type="button"
-                                                        class="cubika-more-item"
-                                                        data-action="complemento"
-                                                        data-contrato-id="${contrato.id}"
-                                                    >
-                                                        Añadir Complemento
-                                                    </button>
-                                            
-                                                    <div class="cubika-more-divider"></div>
-                                            
+                                                    ${
+                                                        determinarEstadoContrato(contrato) !== "FINIQUITADO"
+                                                            ? `
+                                                                <button
+                                                                    type="button"
+                                                                    class="cubika-more-item"
+                                                                    data-action="finiquito"
+                                                                    data-contrato-id="${contrato.id}"
+                                                                >
+                                                                    Generar Finiquito
+                                                                </button>
+
+                                                                <div class="cubika-more-divider"></div>
+                                                            `
+                                                            : ""
+                                                    }
+
                                                     <button
                                                         type="button"
                                                         class="cubika-more-item"
@@ -1038,11 +1067,11 @@ contratosTodos
                                                     >
                                                         Contrato Firmado
                                                     </button>
-                                            
+
                                                 </div>
-                                            
+
                                             </div>
-                                    
+                                            
                                         </div>
                                     
                                     </td>
@@ -1219,7 +1248,10 @@ function configurarAccionesContratos() {
             }
 
             
-        if (accion === "mas") {
+        if (
+            accion === "mas" ||
+            accion === "anexo-menu"
+        ) {
         
             const wrapper = boton.closest(".cubika-more-wrapper");
             const menu = wrapper?.querySelector(".cubika-more-menu");
@@ -1318,6 +1350,31 @@ function configurarAccionesContratos() {
             const accion = boton.dataset.action;
             const contratoId = boton.dataset.contratoId;
 
+
+                if (accion === "anexo") {
+
+                        const menu = boton.closest(".cubika-more-menu");
+        
+                        if (menu) {
+        
+                            menu.hidden = true;
+        
+                            menu._cubikaBoton?.setAttribute(
+                                "aria-expanded",
+                                "false"
+                            );
+        
+                            if (menu._cubikaWrapper) {
+                                menu._cubikaWrapper.appendChild(menu);
+                            }
+        
+                        }
+        
+                        abrirSelectorPlantillaAnexo(contratoId);
+        
+                        return;
+                    }
+
             
             if (accion === "complemento") {
             
@@ -1373,7 +1430,10 @@ function configurarAccionesContratos() {
             if (event.target.closest(".cubika-more-menu")) return;
     
             // Si el clic fue sobre un botón Más, no interferir
-            if (event.target.closest('[data-action="mas"]')) return;
+            if (
+                event.target.closest('[data-action="mas']") ||
+                event.target.closest('[data-action="anexo-menu"]')
+            ) return;
     
             document.querySelectorAll(".cubika-more-menu").forEach(menu => {
     
