@@ -973,6 +973,23 @@ function inicializarTabsFormato(formatoInicial = "HTML") {
         return;
     }
 
+    function actualizarDisponibilidadDOCX() {
+
+        const tipoPermitido = TIPOS_CON_DOCX.includes(
+            tipoDocumento?.value
+        );
+    
+        tabDOCX.style.display = tipoPermitido
+            ? ""
+            : "none";
+    
+        // Si el tipo no permite DOCX, volver al contenido HTML.
+        if (!tipoPermitido && inputFormato.value === "DOCX") {
+            activarFormato("HTML");
+        }
+    }
+
+
     function activarFormato(formato) {
 
         const esHTML = formato === "HTML";
@@ -1028,24 +1045,6 @@ function inicializarTabsFormato(formatoInicial = "HTML") {
             ? formatoInicial
             : "HTML"
     );;
-}
-
-
-
-function actualizarDisponibilidadDOCX() {
-
-    const tipoPermitido = TIPOS_CON_DOCX.includes(
-        tipoDocumento?.value
-    );
-
-    tabDOCX.style.display = tipoPermitido
-        ? ""
-        : "none";
-
-    // Si el tipo no permite DOCX, volver al contenido HTML.
-    if (!tipoPermitido && inputFormato.value === "DOCX") {
-        activarFormato("HTML");
-    }
 }
 
 
