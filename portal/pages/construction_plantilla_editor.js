@@ -71,6 +71,15 @@ const TIPOS_ANEXO = {
 };
 
 
+// =========================================
+// TIPOS DE PLANTILLA CON SOPORTE DOCX
+// =========================================
+
+const TIPOS_CON_DOCX = [
+    "COMPLEMENTO"
+];
+
+
 
 
 function inicializarSelectorConChecks({
@@ -951,6 +960,9 @@ function inicializarTabsFormato(formatoInicial = "HTML") {
 
     const inputFormato = document.getElementById("formato_contenido");
 
+    const tipoDocumento = document.getElementById("tipo_documento");
+    const tabsFormato = document.querySelector(".plantilla-formato-tabs");
+
     if (
         !tabHTML ||
         !tabDOCX ||
@@ -1004,7 +1016,36 @@ function inicializarTabsFormato(formatoInicial = "HTML") {
         activarFormato("DOCX");
     });
 
-    activarFormato(formatoInicial);
+    tipoDocumento?.addEventListener(
+        "change",
+        actualizarDisponibilidadDOCX
+    );
+
+    actualizarDisponibilidadDOCX();
+
+    activarFormato(
+        TIPOS_CON_DOCX.includes(tipoDocumento?.value)
+            ? formatoInicial
+            : "HTML"
+    );;
+}
+
+
+
+function actualizarDisponibilidadDOCX() {
+
+    const tipoPermitido = TIPOS_CON_DOCX.includes(
+        tipoDocumento?.value
+    );
+
+    tabDOCX.style.display = tipoPermitido
+        ? ""
+        : "none";
+
+    // Si el tipo no permite DOCX, volver al contenido HTML.
+    if (!tipoPermitido && inputFormato.value === "DOCX") {
+        activarFormato("HTML");
+    }
 }
 
 
