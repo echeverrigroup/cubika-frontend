@@ -465,7 +465,7 @@ async function obtenerFormularioObra(
 
                 <div class="form-group">
 
-                    <label style="margin-top:6px;">
+                    <label style="margin-top:12px;">
                     Dirección</label>
 
                     <input
@@ -478,7 +478,8 @@ async function obtenerFormularioObra(
 
                 <div class="form-group">
 
-                    <label>Región</label>
+                    <label style="margin-top:12px;">
+                    Región</label>
                 
                     <select
                         id="region_id"
@@ -495,7 +496,8 @@ async function obtenerFormularioObra(
                 
                 <div class="form-group">
                 
-                    <label>Comuna</label>
+                    <label style="margin-top:12px;">
+                    Comuna</label>
                 
                     <select
                         id="comuna_id"
