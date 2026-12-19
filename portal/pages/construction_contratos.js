@@ -1065,7 +1065,7 @@ contratosTodos
                                                         disabled
                                                         title="Próximamente"
                                                     >
-                                                        Contrato Firmado
+                                                        Ver Contrato Firmado
                                                     </button>
 
                                                 </div>
