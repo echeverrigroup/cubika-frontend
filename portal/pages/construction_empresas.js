@@ -809,6 +809,45 @@ function obtenerFormularioMandante(
 
                     </div>
 
+                    <!-- LOGO DE LA EMPRESA -->
+                    <div class="form-group">
+                        <label for="logoEmpresa">Logo de la empresa</label>
+                    
+                        <div class="empresa-logo-row">
+                            
+                            <div class="empresa-logo-file">
+                                <input
+                                    id="logoEmpresa"
+                                    type="file"
+                                    accept=".jpg,.jpeg,image/jpeg"
+                                    class="cubika-input"
+                                />
+    
+                            
+                                <div id="nombreLogoActual" class="empresa-logo-filename">
+                                    Ningún logo cargado
+                                </div>
+    
+                                
+                            </div>
+    
+                            <button
+                                    type="button"
+                                    id="btnVerLogoEmpresa"
+                                    class="btn-ver-logo"
+                                    disabled
+                                >
+                                    <span class="btn-ver-logo-icon">◉</span>
+                                    Ver
+                                </button>
+    
+                        </div>
+                    
+                        <small class="empresa-logo-hint">
+                            JPG · Opcional · Puedes cambiarlo cuando quieras.
+                        </small>
+                    </div>
+
                 </div>
 
                 </div>
@@ -908,46 +947,7 @@ function obtenerFormularioMandante(
 
     
 
-                <!-- LOGO DE LA EMPRESA -->
-                <div class="form-group">
-                    <label for="logoEmpresa">Logo de la empresa</label>
                 
-                    <div class="empresa-logo-row">
-                        
-                        <div class="empresa-logo-file">
-                            <input
-                                id="logoEmpresa"
-                                type="file"
-                                accept=".jpg,.jpeg,image/jpeg"
-                                class="cubika-input"
-                            />
-
-                        
-                            <div id="nombreLogoActual" class="empresa-logo-filename">
-                                Ningún logo cargado
-                            </div>
-
-                            
-                        </div>
-
-                        <button
-                                type="button"
-                                id="btnVerLogoEmpresa"
-                                class="btn-ver-logo"
-                                disabled
-                            >
-                                <span class="btn-ver-logo-icon">◉</span>
-                                Ver
-                            </button>
-
-                    </div>
-                
-                    <small class="empresa-logo-hint">
-                        JPG · Opcional · Puedes cambiarlo cuando quieras.
-                    </small>
-                </div>
-
-
                 
                 <!-- FIRMA DEL REPRESENTANTE LEGAL -->
                 <div class="form-group">
