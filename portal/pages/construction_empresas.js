@@ -1271,6 +1271,14 @@ function obtenerFormularioConstructora(constructora = null) {
 
                     <div class="form-group">
 
+                              <div style="
+                                    display:flex;
+                                    justify-content:space-between;
+                                    align-items:center;
+                                    gap:12px;
+                                    flex-wrap:wrap;
+                                ">
+
                             <label for="direccionRepresentante">
                                 Dirección
                             </label>
@@ -1279,7 +1287,7 @@ function obtenerFormularioConstructora(constructora = null) {
                                 display:flex;
                                 align-items:center;
                                 gap:6px;
-                                font-size:12px;
+                                font-size:10px;
                                 font-weight:500;
                                 cursor:pointer;
                             ">
