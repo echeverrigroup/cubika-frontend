@@ -110,23 +110,33 @@ function actualizarFormatoInput(input) {
 }
 
 
+
 /**
- * Vincula el formato a un input y a un selector
- * de tipo de documento.
+ * Vincula el formato a un input y, opcionalmente,
+ * a un selector de tipo de documento.
  *
- * Solo aplica formato cuando el código es RUT.
+ * - Si existe selector: solo aplica formato cuando el código es RUT.
+ * - Si no existe selector: aplica formato siempre.
  */
-export function vincularFormatoRut(input, selectorTipoDocumento) {
+export function vincularFormatoRut(input, selectorTipoDocumento = null) {
 
-    if (!input || !selectorTipoDocumento) return;
+    if (!input) return;
 
-    const esRut = () =>
-        selectorTipoDocumento
+    const tieneSelector = Boolean(selectorTipoDocumento);
+
+    const esRut = () => {
+
+        // Sin selector, el campo siempre corresponde a un RUT.
+        if (!tieneSelector) return true;
+
+        return selectorTipoDocumento
             .selectedOptions[0]
             ?.dataset.codigo === "RUT";
+    };
 
     let formatoAnterior = esRut();
 
+    // Formatea también los valores que ya vienen cargados.
     if (formatoAnterior) {
         actualizarFormatoInput(input);
     }
@@ -139,23 +149,27 @@ export function vincularFormatoRut(input, selectorTipoDocumento) {
 
     });
 
-    selectorTipoDocumento.addEventListener("change", () => {
+    // El cambio de tipo de documento solo aplica
+    // cuando existe un selector asociado.
+    if (tieneSelector) {
 
-        const formatoActual = esRut();
+        selectorTipoDocumento.addEventListener("change", () => {
 
-        if (formatoActual) {
+            const formatoActual = esRut();
 
-            actualizarFormatoInput(input);
+            if (formatoActual) {
 
-        } else if (formatoAnterior) {
+                actualizarFormatoInput(input);
 
-            // Retira separadores al cambiar de RUT
-            // a otro tipo de documento.
-            input.value = normalizarRut(input.value);
+            } else if (formatoAnterior) {
 
-        }
+                input.value = normalizarRut(input.value);
 
-        formatoAnterior = formatoActual;
+            }
 
-    });
+            formatoAnterior = formatoActual;
+
+        });
+
+    }
 }
