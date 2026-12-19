@@ -403,7 +403,8 @@ async function crearCargo(
         document
             .getElementById("nombre")
             .value
-            .trim();
+            .trim()
+            .toUpperCase();
 
 
     const descripcion =
@@ -485,7 +486,8 @@ async function actualizarCargo(id, container) {
         document
             .getElementById("nombre")
             .value
-            .trim();
+            .trim()
+            .toUpperCase();
 
 
     const descripcion =
