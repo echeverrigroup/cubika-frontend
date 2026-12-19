@@ -1642,6 +1642,9 @@ async function editarEmpresa(id) {
     });
 
 
+    configurarFormatoRutEmpresa();
+
+
     if (
         tipoEntidadActivo === "mandante"
     ) {
