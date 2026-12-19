@@ -1,5 +1,9 @@
 import { storageService } from "../js/services/storageService.js";
 
+import {
+    vincularFormatoRut
+} from "../utils/rutFormatter.js";
+
 import { constructorasService }
 from "../services/constructorasService.js";
 
@@ -197,6 +201,26 @@ document
         renderConstructionEmpresas();
 
     });
+
+}
+
+
+
+function configurarFormatoRutEmpresa() {
+
+    const rutEmpresa =
+        document.getElementById("rut");
+
+    const rutRepresentante =
+        document.getElementById("rutRepresentante");
+
+    if (rutEmpresa) {
+        vincularFormatoRut(rutEmpresa);
+    }
+
+    if (rutRepresentante) {
+        vincularFormatoRut(rutRepresentante);
+    }
 
 }
 
@@ -639,6 +663,8 @@ export async function mostrarFormularioNuevaEmpresa(
             onSuccess
 
     });
+
+    configurarFormatoRutEmpresa();
 
 
        if (
