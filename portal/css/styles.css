@@ -5061,6 +5061,7 @@ align-self: flex-start;
 
 .btn-detalle-anexo,
 .btn-detalle-finiquitar,
+.btn-detalle-historial,
 .btn-detalle-cerrar {
     display: inline-flex;
     align-items: center;
