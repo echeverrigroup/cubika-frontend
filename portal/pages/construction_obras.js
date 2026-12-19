@@ -465,7 +465,8 @@ async function obtenerFormularioObra(
 
                 <div class="form-group">
 
-                    <label>Dirección</label>
+                    <label style="margin-top:6px;">
+                    Dirección</label>
 
                     <input
                         id="direccion"
