@@ -1433,7 +1433,7 @@ async function crearEmpresa(
             .getElementById("nombre")
             .value
             .trim()
-            .toUpperCase(),
+            .toUpperCase();
 
     const rut =
         document
@@ -1795,7 +1795,7 @@ async function actualizarEmpresa(id) {
             .getElementById("nombre")
             .value
             .trim()
-            .toUpperCase(),
+            .toUpperCase();
 
     const rut =
         document
@@ -2437,7 +2437,7 @@ async function crearConstructora() {
                 .getElementById("nombre")
                 ?.value
                 ?.trim()
-                .toUpperCase(),
+                ?.toUpperCase(),
 
         rut:
             document
@@ -2544,7 +2544,7 @@ async function actualizarConstructora(id) {
                 .getElementById("nombre")
                 ?.value
                 ?.trim()
-                .toUpperCase(),
+                ?.toUpperCase(),
 
         rut:
             document
