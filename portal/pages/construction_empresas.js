@@ -1287,6 +1287,7 @@ function obtenerFormularioConstructora(constructora = null) {
 
                             <label style="
                                 display:flex;
+                                justify-content:space-between;
                                 align-items:center;
                                 gap:6px;
                                 margin-top:0;
