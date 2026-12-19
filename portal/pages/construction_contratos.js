@@ -1431,7 +1431,7 @@ function configurarAccionesContratos() {
     
             // Si el clic fue sobre un botón Más, no interferir
             if (
-                event.target.closest('[data-action="mas']") ||
+                event.target.closest('[data-action="mas"]') ||
                 event.target.closest('[data-action="anexo-menu"]')
             ) return;
     
