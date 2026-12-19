@@ -686,23 +686,9 @@ export async function mostrarFormularioNuevaEmpresa(
 
     }
 
-
     else {
 
-        await cargarRegionesEmpresa();
-    
-        document
-            .getElementById("region")
-            .addEventListener(
-                "change",
-                async e => {
-    
-                    await cargarComunasEmpresa(
-                        e.target.value
-                    );
-    
-                }
-            );
+        await configurarUbicacionConstructora();
     
     }
 
@@ -1168,6 +1154,15 @@ function configurarVistaPreviaFirma(urlExistente = null) {
 
 function obtenerFormularioConstructora(constructora = null) {
 
+    const usarDireccionConstructora = Boolean(
+        constructora?.direccion &&
+        constructora.direccion === constructora.direccion_representante &&
+        String(constructora.region_id ?? "") ===
+            String(constructora.region_representante_id ?? "") &&
+        String(constructora.comuna_id ?? "") ===
+            String(constructora.comuna_representante_id ?? "")
+    );
+
     return `
         <form id="formConstructora">
 
@@ -1217,38 +1212,37 @@ function obtenerFormularioConstructora(constructora = null) {
                     </div>
 
                     <div class="cubika-form-grid">
-                    
+
                         <div class="form-group">
                             <label>Región</label>
-                    
                             <select
                                 id="region"
                                 class="cubika-select">
-                    
+
                                 <option value="">
                                     Seleccione una región
                                 </option>
-                    
+
                             </select>
                         </div>
-                    
+
                         <div class="form-group">
                             <label>Comuna</label>
-                    
                             <select
                                 id="comuna"
                                 class="cubika-select">
-                    
+
                                 <option value="">
                                     Seleccione una comuna
                                 </option>
-                    
+
                             </select>
                         </div>
-                    
+
                     </div>
 
                 </div>
+
 
                 <!-- COLUMNA 2: REPRESENTANTE -->
                 <div class="empresa-section">
@@ -1275,6 +1269,84 @@ function obtenerFormularioConstructora(constructora = null) {
                             value="${constructora?.rut_representante ?? ""}">
                     </div>
 
+                    <div class="form-group">
+
+                        <div style="
+                            display:flex;
+                            justify-content:space-between;
+                            align-items:center;
+                            gap:12px;
+                            flex-wrap:wrap;
+                        ">
+
+                            <label for="direccionRepresentante">
+                                Dirección
+                            </label>
+
+                            <label style="
+                                display:flex;
+                                align-items:center;
+                                gap:6px;
+                                font-size:12px;
+                                font-weight:500;
+                                cursor:pointer;
+                            ">
+
+                                <input
+                                    id="usarDireccionConstructora"
+                                    type="checkbox"
+                                    ${usarDireccionConstructora ? "checked" : ""}>
+
+                                Usar dirección de Constructora
+
+                            </label>
+
+                        </div>
+
+                        <input
+                            id="direccionRepresentante"
+                            type="text"
+                            class="cubika-input"
+                            value="${constructora?.direccion_representante ?? ""}">
+
+                    </div>
+
+                    <div class="cubika-form-grid">
+
+                        <div class="form-group">
+
+                            <label>Región</label>
+
+                            <select
+                                id="regionRepresentante"
+                                class="cubika-select">
+
+                                <option value="">
+                                    Seleccione una región
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                        <div class="form-group">
+
+                            <label>Comuna</label>
+
+                            <select
+                                id="comunaRepresentante"
+                                class="cubika-select">
+
+                                <option value="">
+                                    Seleccione una comuna
+                                </option>
+
+                            </select>
+
+                        </div>
+
+                    </div>
+
                 </div>
 
             </div>
@@ -1288,7 +1360,6 @@ function obtenerFormularioConstructora(constructora = null) {
         </form>
     `;
 }
-
 
 
 async function crearEmpresa(
@@ -2147,6 +2218,167 @@ async function cargarComunasRepresentante(
 }
 
 
+async function configurarUbicacionConstructora(constructora = null) {
+
+    const direccion = document.getElementById("direccion");
+    const region = document.getElementById("region");
+    const comuna = document.getElementById("comuna");
+
+    const direccionRepresentante =
+        document.getElementById("direccionRepresentante");
+
+    const regionRepresentante =
+        document.getElementById("regionRepresentante");
+
+    const comunaRepresentante =
+        document.getElementById("comunaRepresentante");
+
+    const checkbox =
+        document.getElementById("usarDireccionConstructora");
+
+    if (
+        !direccion ||
+        !region ||
+        !comuna ||
+        !direccionRepresentante ||
+        !regionRepresentante ||
+        !comunaRepresentante ||
+        !checkbox
+    ) {
+        return;
+    }
+
+    // Cargar ubicaciones existentes al abrir el formulario.
+
+    await cargarRegionesEmpresa(
+        constructora?.region_id ?? null
+    );
+
+    await cargarComunasEmpresa(
+        constructora?.region_id ?? null,
+        constructora?.comuna_id ?? null
+    );
+
+    await cargarRegionesRepresentante(
+        constructora?.region_representante_id ?? null
+    );
+
+    await cargarComunasRepresentante(
+        constructora?.region_representante_id ?? null,
+        constructora?.comuna_representante_id ?? null
+    );
+
+
+    // Copiar los datos de la constructora al representante.
+
+    const sincronizarDireccion = async () => {
+
+        direccionRepresentante.value =
+            direccion.value;
+
+        await cargarRegionesRepresentante(
+            region.value || null
+        );
+
+        await cargarComunasRepresentante(
+            region.value || null,
+            comuna.value || null
+        );
+
+        regionRepresentante.disabled = true;
+        comunaRepresentante.disabled = true;
+        direccionRepresentante.disabled = true;
+
+    };
+
+
+    // Aplicar estado inicial.
+
+    if (checkbox.checked) {
+
+        await sincronizarDireccion();
+
+    } else {
+
+        direccionRepresentante.disabled = false;
+        regionRepresentante.disabled = false;
+        comunaRepresentante.disabled = false;
+
+    }
+
+
+    // Activar o desactivar la sincronización.
+
+    checkbox.addEventListener("change", async () => {
+
+        if (checkbox.checked) {
+
+            await sincronizarDireccion();
+
+        } else {
+
+            direccionRepresentante.disabled = false;
+            regionRepresentante.disabled = false;
+            comunaRepresentante.disabled = false;
+
+        }
+
+    });
+
+
+    // Si cambia la dirección de la constructora,
+    // actualizar la del representante cuando corresponda.
+
+    direccion.addEventListener("input", () => {
+
+        if (checkbox.checked) {
+            direccionRepresentante.value = direccion.value;
+        }
+
+    });
+
+
+    // Cambio de región de la constructora.
+
+    region.addEventListener("change", async () => {
+
+        await cargarComunasEmpresa(
+            region.value
+        );
+
+        if (checkbox.checked) {
+            await sincronizarDireccion();
+        }
+
+    });
+
+
+    // Cambio de comuna de la constructora.
+
+    comuna.addEventListener("change", async () => {
+
+        if (checkbox.checked) {
+            await sincronizarDireccion();
+        }
+
+    });
+
+
+    // Cambio independiente de región del representante.
+
+    regionRepresentante.addEventListener("change", async () => {
+
+        if (checkbox.checked) return;
+
+        await cargarComunasRepresentante(
+            regionRepresentante.value
+        );
+
+    });
+
+}
+
+
 async function crearConstructora() {
 
     const constructora = {
@@ -2188,14 +2420,19 @@ async function crearConstructora() {
                 ?.trim(),
 
         region_id:
-            document
-                .getElementById("region")
-                ?.value || null,
+            document.getElementById("region")?.value || null,
         
         comuna_id:
-            document
-                .getElementById("comuna")
-                ?.value || null,
+            document.getElementById("comuna")?.value || null,
+        
+        direccion_representante:
+            document.getElementById("direccionRepresentante")?.value?.trim() || null,
+        
+        region_representante_id:
+            document.getElementById("regionRepresentante")?.value || null,
+        
+        comuna_representante_id:
+            document.getElementById("comunaRepresentante")?.value || null,
 
         estado: "Activo"
 
@@ -2288,17 +2525,20 @@ async function actualizarConstructora(id) {
                 ?.value
                 ?.trim(),
 
-        region_id:
-    document
-        .getElementById("region")
-        ?.value || null,
-
-comuna_id:
-    document
-        .getElementById("comuna")
-        ?.value || null
-
+       region_id:
+        document.getElementById("region")?.value || null,
         
+        comuna_id:
+        document.getElementById("comuna")?.value || null,
+        
+        direccion_representante:
+        document.getElementById("direccionRepresentante")?.value?.trim() || null,
+        
+        region_representante_id:
+        document.getElementById("regionRepresentante")?.value || null,
+        
+        comuna_representante_id:
+        document.getElementById("comunaRepresentante")?.value || null,
 
     };
 
