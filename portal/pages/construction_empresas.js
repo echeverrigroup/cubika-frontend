@@ -1711,28 +1711,8 @@ async function editarEmpresa(id) {
     }
 
     else {
-
-        await cargarRegionesEmpresa(
-            empresa.region_id
-        );
     
-        await cargarComunasEmpresa(
-            empresa.region_id,
-            empresa.comuna_id
-        );
-    
-        document
-            .getElementById("region")
-            .addEventListener(
-                "change",
-                async e => {
-    
-                    await cargarComunasEmpresa(
-                        e.target.value
-                    );
-    
-                }
-            );
+        await configurarUbicacionConstructora(empresa);
     
     }
 
