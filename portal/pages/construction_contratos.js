@@ -3327,10 +3327,6 @@ async function abrirModalFiniquito(contratoId) {
                     
                         <div class="form-group">
                     
-                            <label for="plantillaFiniquito">
-                                Plantilla FINIQUITO
-                            </label>
-                    
                             <select
                                 id="plantillaFiniquito"
                                 class="cubika-select"
