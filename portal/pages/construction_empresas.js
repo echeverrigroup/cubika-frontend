@@ -226,6 +226,33 @@ function configurarFormatoRutEmpresa() {
 
 
 
+
+function configurarNombreEnMayusculas() {
+
+    const inputNombre = document.getElementById("nombre");
+
+    if (!inputNombre) return;
+
+    // Normalizar también el valor inicial (edición).
+    inputNombre.value = inputNombre.value.toUpperCase();
+
+    // Convertir automáticamente mientras se escribe o pega.
+    inputNombre.addEventListener("input", () => {
+
+        const posicion = inputNombre.selectionStart;
+
+        inputNombre.value = inputNombre.value.toUpperCase();
+
+        // Mantener la posición del cursor.
+        inputNombre.setSelectionRange(posicion, posicion);
+
+    });
+
+}
+
+
+
+
 async function cargarEntidades() {
 
     const table =
@@ -665,6 +692,8 @@ export async function mostrarFormularioNuevaEmpresa(
     });
 
     configurarFormatoRutEmpresa();
+
+    configurarNombreEnMayusculas();
 
 
        if (
@@ -1403,7 +1432,8 @@ async function crearEmpresa(
         document
             .getElementById("nombre")
             .value
-            .trim();
+            .trim()
+            .toUpperCase();
 
     const rut =
         document
@@ -1644,6 +1674,8 @@ async function editarEmpresa(id) {
 
     configurarFormatoRutEmpresa();
 
+    configurarNombreEnMayusculas();
+
 
     if (
         tipoEntidadActivo === "mandante"
@@ -1762,7 +1794,8 @@ async function actualizarEmpresa(id) {
         document
             .getElementById("nombre")
             .value
-            .trim();
+            .trim()
+            .toUpperCase();
 
     const rut =
         document
@@ -2403,7 +2436,8 @@ async function crearConstructora() {
             document
                 .getElementById("nombre")
                 ?.value
-                ?.trim(),
+                ?.trim()
+                .toUpperCase();
 
         rut:
             document
@@ -2509,7 +2543,8 @@ async function actualizarConstructora(id) {
             document
                 .getElementById("nombre")
                 ?.value
-                ?.trim(),
+                ?.trim()
+                .toUpperCase();
 
         rut:
             document
