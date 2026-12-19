@@ -2024,6 +2024,15 @@ function abrirDetalleContrato(contratoId) {
             abrirSelectorPlantillaAnexo(contrato.id);
         });
 
+    
+    modal
+        .querySelector('[data-accion-detalle="finiquitar"]')
+        ?.addEventListener("click", () => {
+            cerrar();
+            abrirModalFiniquito(contrato.id);
+        });
+
+    
     modal
         .querySelector('[data-accion-detalle="historial"]')
         ?.addEventListener("click", () => {
