@@ -1275,7 +1275,7 @@ function obtenerFormularioConstructora(constructora = null) {
                                     display:flex;
                                     justify-content:space-between;
                                     align-items:center;
-                                    gap:12px;
+                                    gap:6px;
                                     flex-wrap:wrap;
                                 ">
 
@@ -1287,7 +1287,7 @@ function obtenerFormularioConstructora(constructora = null) {
                                 display:flex;
                                 align-items:center;
                                 gap:6px;
-                                font-size:10px;
+                                font-size:12px;
                                 font-weight:500;
                                 cursor:pointer;
                             ">
