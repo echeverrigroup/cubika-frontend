@@ -809,8 +809,11 @@ function obtenerFormularioMandante(
 
                     </div>
 
-                    <!-- LOGO DE LA EMPRESA -->
-                    <div class="form-group">
+                    
+                </div>
+
+                <!-- LOGO DE LA EMPRESA -->
+                <div class="form-group">
                         <label for="logoEmpresa">Logo de la empresa</label>
                     
                         <div class="empresa-logo-row">
@@ -848,7 +851,6 @@ function obtenerFormularioMandante(
                         </small>
                     </div>
 
-                </div>
 
                 </div>
 
