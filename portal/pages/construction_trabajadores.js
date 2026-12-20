@@ -292,35 +292,37 @@ async function cargarTrabajadores() {
         await workersService.getAll();
 
 
-    if (filtro) {
-
-        trabajadores =
-            trabajadores.filter(t =>
-
-                `${t.rut}
-
-                 ${t.nombres}
-                
-                 ${t.apellido_paterno}
-                
-                 ${t.apellido_materno ?? ""}
-                
-                 ${t.nacionalidad ?? ""}
-                
-                 ${t.comuna?.nombre ?? ""}
-                
-                 ${t.afp_catalogo?.nombre_corto ?? "—"}
-                
-                 ${trabajador.salud_catalogo?.nombre ?? ""}
-                
-                 ${t.telefono ?? ""}
-                
-                    .toUpperCase()
-                    .includes(filtro)
-
-            );
-
-    }
+        if (filtro) {
+        
+            trabajadores = trabajadores.filter(t => {
+        
+                const nombreCompleto = [
+                    t.nombres,
+                    t.apellido_paterno,
+                    t.apellido_materno
+                ]
+                    .filter(Boolean)
+                    .join(" ");
+        
+                const datosBusqueda = [
+                    t.rut,
+                    nombreCompleto,
+                    t.nacionalidad ?? "",
+                    t.comuna?.nombre ?? "",
+                    t.afp_catalogo?.nombre_corto ?? "",
+                    t.salud_catalogo?.nombre ?? "",
+                    t.telefono ?? ""
+                ]
+                    .join(" ")
+                    .replace(/\s+/g, " ")
+                    .trim()
+                    .toUpperCase();
+        
+                return datosBusqueda.includes(filtro);
+        
+            });
+        
+        }
 
 
     trabajadores =
