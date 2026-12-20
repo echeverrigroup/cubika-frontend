@@ -313,7 +313,7 @@ async function cargarTrabajadores() {
                 
                  ${trabajador.salud_catalogo?.nombre ?? ""}
                 
-                 ${t.banco ?? ""}`
+                 ${t.telefono ?? ""}
                 
                     .toUpperCase()
                     .includes(filtro)
@@ -419,18 +419,16 @@ async function cargarTrabajadores() {
             
             
                     <th
-
                         class="
                             sortable
-                            ${getSortClass("banco")}
+                            ${getSortClass("telefono")}
                         "
+                        data-column="telefono">
                     
-                        data-column="banco">
-                    
-                        Banco
+                        Teléfono
                     
                     </th>
-            
+                                
             
                     <th
 
@@ -521,9 +519,9 @@ async function cargarTrabajadores() {
                 </td>
             
                 <td>
-            
-                    ${trabajador.banco ?? ""}
-            
+
+                    ${trabajador.telefono ?? ""}
+                
                 </td>
 
                 <td>
