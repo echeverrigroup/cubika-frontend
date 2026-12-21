@@ -3200,12 +3200,12 @@ function construirVariablesFiniquito(finiquito) {
             <div style="
                 display:flex;
                 justify-content:space-between;
-                gap:10px;
+                gap:5px;
                 margin-top:8px;
                 padding-top:5px;
                 border-top:1px solid #777;
                 font-weight:bold;
-                line-height:1.2;
+                line-height:1;
             ">
                 <span>TOTAL FINIQUITO</span>
     
