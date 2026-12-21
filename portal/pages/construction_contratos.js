@@ -3165,55 +3165,68 @@ function construirVariablesFiniquito(finiquito) {
         const montoTexto = formatoPesos.format(monto);
     
         return `
-            <div style="
-                display:flex;
-                justify-content:space-between;
-                align-items:flex-start;
-                gap:10px;
-                margin:0 0 2px 0;
-                padding:0;
-                line-height:1;
-            ">
-                <span>${escaparHtml(concepto.nombre)}</span>
+            <tr>
+                <td style="
+                    padding:1px 0;
+                    line-height:1.1;
+                    vertical-align:top;
+                ">
+                    ${escaparHtml(concepto.nombre)}
+                </td>
     
-                <span style="white-space:nowrap;">
+                <td style="
+                    padding:1px 0;
+                    line-height:1.1;
+                    text-align:right;
+                    white-space:nowrap;
+                    vertical-align:top;
+                ">
                     ${esDescuento ? "− " : ""}
                     ${montoTexto}
-                </span>
-            </div>
+                </td>
+            </tr>
         `;
     
     }).join("");
-
 
     
     // 3. Agregar el total al final.
 
     const conceptosHtml = `
-        <div class="finiquito-conceptos" style="
-            line-height:1;
+        <table style="
+            width:100%;
+            border-collapse:collapse;
+            border-spacing:0;
             margin:0;
             padding:0;
+            line-height:1.1;
         ">
-            ${filasHtml}
+            <tbody>
+                ${filasHtml}
     
-            <div style="
-                display:flex;
-                justify-content:space-between;
-                gap:5px;
-                margin-top:8px;
-                padding-top:5px;
-                border-top:1px solid #777;
-                font-weight:bold;
-                line-height:1;
-            ">
-                <span>TOTAL FINIQUITO</span>
+                <tr>
+                    <td style="
+                        padding-top:5px;
+                        border-top:1px solid #777;
+                        font-weight:bold;
+                        line-height:1.1;
+                    ">
+                        TOTAL FINIQUITO
+                    </td>
     
-                <span style="white-space:nowrap;">
-                    ${formatoPesos.format(total)}
-                </span>
-            </div>
-        </div>
+                    <td style="
+                        padding-top:5px;
+                        border-top:1px solid #777;
+                        text-align:right;
+                        white-space:nowrap;
+                        font-weight:bold;
+                        line-height:1.1;
+                    ">
+                        ${formatoPesos.format(total)}
+                    </td>
+                </tr>
+            </tbody>
+        </table>
     `;
 
 
