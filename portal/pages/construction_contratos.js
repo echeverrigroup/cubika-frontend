@@ -2080,14 +2080,21 @@ async function abrirHistorialContractual(contratoId) {
     })[c]);
 
     const fechaHora = valor => {
-        if (!valor) return "Fecha no registrada";
-        const fecha = new Date(valor);
-        if (Number.isNaN(fecha.getTime())) return "Fecha no registrada";
+    
+        const fecha = interpretarTimestampBD(valor);
+    
+        if (!fecha) return "Fecha no registrada";
+    
         return fecha.toLocaleString("es-CL", {
-            day: "2-digit", month: "2-digit", year: "numeric",
-            hour: "2-digit", minute: "2-digit"
+            timeZone: "America/Santiago",
+            day: "2-digit",
+            month: "2-digit",
+            year: "numeric",
+            hour: "2-digit",
+            minute: "2-digit"
         });
     };
+    
 
     // Las fechas de tipo DATE se formatean como fecha local para evitar desfases de zona horaria.
     const fechaSimple = valor => {
@@ -2185,7 +2192,16 @@ async function abrirHistorialContractual(contratoId) {
             }));
 
         entradas.push(...complementosGenerados);
-        entradas.sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
+        entradas.sort((a, b) => {
+        
+            const fechaA =
+                interpretarTimestampBD(a.fecha)?.getTime() ?? 0;
+        
+            const fechaB =
+                interpretarTimestampBD(b.fecha)?.getTime() ?? 0;
+        
+            return fechaB - fechaA;
+        });
 
         const resumen = `
             <div class="historial-contractual-resumen">
@@ -7297,6 +7313,68 @@ function formatearFecha(fecha) {
 }
 
 
+
+/**
+ * Interpreta timestamps de PostgreSQL/Supabase.
+ *
+ * Los timestamp without time zone de created_at
+ * se almacenan en UTC. Si no tienen zona explícita,
+ * se interpretan como UTC.
+ */
+function interpretarTimestampBD(valor) {
+
+    if (!valor) return null;
+
+    let texto = String(valor).trim();
+
+    // Normalizar separador de fecha y hora.
+    texto = texto.replace(" ", "T");
+
+    // Comprobar si ya contiene una zona horaria.
+    const tieneZonaHoraria =
+        /(?:Z|[+-]\d{2}:?\d{2})$/i.test(texto);
+
+    // JavaScript trabaja con precisión de milisegundos.
+    texto = texto.replace(
+        /(\.\d{3})\d+(?=(?:Z|[+-]\d{2}:?\d{2})?$)/,
+        "$1"
+    );
+
+    // Los timestamps sin zona se interpretan como UTC.
+    if (!tieneZonaHoraria) {
+        texto += "Z";
+    }
+
+    const fecha = new Date(texto);
+
+    return Number.isNaN(fecha.getTime())
+        ? null
+        : fecha;
+}
+
+
+/**
+ * Presenta un timestamp en la hora de Chile.
+ */
+function formatearFechaEvento(valor) {
+
+    const fecha = interpretarTimestampBD(valor);
+
+    if (!fecha) return "—";
+
+    return fecha.toLocaleString("es-CL", {
+        timeZone: "America/Santiago",
+        day: "2-digit",
+        month: "2-digit",
+        year: "numeric",
+        hour: "2-digit",
+        minute: "2-digit"
+    });
+}
+
+
+
+
 function formatearFechaHora(fecha) {
 
     if (!fecha)
@@ -7503,7 +7581,16 @@ async function cargarHistorialDocumentos() {
             });
 
         const historial = [...documentosPersistidos, ...complementos]
-            .sort((a, b) => new Date(b.fecha || 0) - new Date(a.fecha || 0));
+        .sort((a, b) => {
+    
+            const fechaA =
+                interpretarTimestampBD(a.fecha)?.getTime() ?? 0;
+    
+            const fechaB =
+                interpretarTimestampBD(b.fecha)?.getTime() ?? 0;
+    
+            return fechaB - fechaA;
+        });
 
         const escapar = valor => String(valor ?? "—").replace(/[&<>"']/g, c => ({
             "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
@@ -7555,10 +7642,23 @@ async function cargarHistorialDocumentos() {
         const vacio = document.getElementById("historialSinResultados");
 
         const fechaISO = fecha => {
-            if (!fecha) return "";
-            const d = new Date(fecha);
-            if (Number.isNaN(d.getTime())) return "";
-            return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, "0")}-${String(d.getDate()).padStart(2, "0")}`;
+
+            const d = interpretarTimestampBD(fecha);
+        
+            if (!d) return "";
+        
+            const partes = new Intl.DateTimeFormat("en-CA", {
+                timeZone: "America/Santiago",
+                year: "numeric",
+                month: "2-digit",
+                day: "2-digit"
+            }).formatToParts(d);
+        
+            const valores = Object.fromEntries(
+                partes.map(p => [p.type, p.value])
+            );
+        
+            return `${valores.year}-${valores.month}-${valores.day}`;
         };
 
         const renderizar = () => {
@@ -7580,7 +7680,7 @@ async function cargarHistorialDocumentos() {
 
             tbody.innerHTML = resultados.map(d => `
                 <tr>
-                    <td class="historial-fecha">${escapar(d.fecha ? new Date(d.fecha).toLocaleString("es-CL") : "—")}</td>
+                    <td class="historial-fecha">${escapar(formatearFechaEvento(d.fecha))}</td>
                     <td class="historial-documento-nombre">${escapar(d.nombre)}</td>
                     <td>${etiquetaTipo(d.tipo)}</td>
                     <td class="historial-rut">${escapar(d.rut)}</td>
