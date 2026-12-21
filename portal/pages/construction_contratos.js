@@ -3200,7 +3200,7 @@ function construirVariablesFiniquito(finiquito) {
             <div style="
                 display:flex;
                 justify-content:space-between;
-                gap:20px;
+                gap:10px;
                 margin-top:8px;
                 padding-top:5px;
                 border-top:1px solid #777;
