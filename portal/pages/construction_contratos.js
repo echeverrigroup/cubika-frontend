@@ -3170,9 +3170,9 @@ function construirVariablesFiniquito(finiquito) {
                 justify-content:space-between;
                 align-items:flex-start;
                 gap:10px;
-                margin:0 0 3px 0;
+                margin:0 0 2px 0;
                 padding:0;
-                line-height:1.15;
+                line-height:1;
             ">
                 <span>${escaparHtml(concepto.nombre)}</span>
     
@@ -3191,7 +3191,7 @@ function construirVariablesFiniquito(finiquito) {
 
     const conceptosHtml = `
         <div class="finiquito-conceptos" style="
-            line-height:1.15;
+            line-height:1;
             margin:0;
             padding:0;
         ">
@@ -3200,8 +3200,8 @@ function construirVariablesFiniquito(finiquito) {
             <div style="
                 display:flex;
                 justify-content:space-between;
-                gap:5px;
-                margin-top:5px;
+                gap:10px;
+                margin-top:8px;
                 padding-top:5px;
                 border-top:1px solid #777;
                 font-weight:bold;
