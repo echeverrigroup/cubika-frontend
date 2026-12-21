@@ -3200,8 +3200,8 @@ function construirVariablesFiniquito(finiquito) {
             <div style="
                 display:flex;
                 justify-content:space-between;
-                gap:10px;
-                margin-top:8px;
+                gap:5px;
+                margin-top:5px;
                 padding-top:5px;
                 border-top:1px solid #777;
                 font-weight:bold;
@@ -3382,7 +3382,9 @@ async function abrirModalFiniquito(contratoId) {
                 <!-- COLUMNA 2: INFORMACIÓN CONTRACTUAL -->
             
                 <div style="display:flex; flex-direction:column; gap:5px;">
-            
+
+                    <h2> </h2>
+                    
                     <span class="contrato-detalle-numero">
                         Fecha de inicio: ${escapar(fechaInicio)}
                     </span>
