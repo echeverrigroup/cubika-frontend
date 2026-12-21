@@ -3169,7 +3169,7 @@ function construirVariablesFiniquito(finiquito) {
                 display:flex;
                 justify-content:space-between;
                 align-items:flex-start;
-                gap:20px;
+                gap:10px;
                 margin:0 0 3px 0;
                 padding:0;
                 line-height:1.15;
