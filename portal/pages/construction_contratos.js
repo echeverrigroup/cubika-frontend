@@ -3167,9 +3167,12 @@ function construirVariablesFiniquito(finiquito) {
         return `
             <tr>
                 <td style="
-                    padding:1px 0;
+                    padding:1px 0 1px 0 !important;
+                    padding-left:0 !important;
                     line-height:1.1;
                     vertical-align:top;
+                    text-align:left !important;
+                    text-indent:0 !important;
                 ">
                     ${escaparHtml(concepto.nombre)}
                 </td>
