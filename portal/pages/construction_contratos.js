@@ -3148,58 +3148,67 @@ function construirVariablesFiniquito(finiquito) {
     let total = 0;
 
     const filasHtml = finiquito.conceptos.map(concepto => {
-
+    
         const monto = Number(concepto.monto);
-
+    
         if (!Number.isFinite(monto) || monto < 0) {
             throw new Error(
                 `Monto inválido en el concepto: ${concepto.nombre}`
             );
         }
-
+    
         const esDescuento =
             String(concepto.codigo).toUpperCase() === "DESCUENTOS";
-
+    
         total += esDescuento ? -monto : monto;
-
+    
         const montoTexto = formatoPesos.format(monto);
-
+    
         return `
             <div style="
                 display:flex;
                 justify-content:space-between;
                 align-items:flex-start;
                 gap:20px;
-                margin:0 0 8px 0;
+                margin:0 0 3px 0;
+                padding:0;
+                line-height:1.15;
             ">
                 <span>${escaparHtml(concepto.nombre)}</span>
-
+    
                 <span style="white-space:nowrap;">
                     ${esDescuento ? "− " : ""}
                     ${montoTexto}
                 </span>
             </div>
         `;
-
+    
     }).join("");
 
+
+    
     // 3. Agregar el total al final.
 
     const conceptosHtml = `
-        <div class="finiquito-conceptos">
+        <div class="finiquito-conceptos" style="
+            line-height:1.15;
+            margin:0;
+            padding:0;
+        ">
             ${filasHtml}
-
+    
             <div style="
                 display:flex;
                 justify-content:space-between;
                 gap:20px;
-                margin-top:14px;
-                padding-top:10px;
+                margin-top:8px;
+                padding-top:5px;
                 border-top:1px solid #777;
                 font-weight:bold;
+                line-height:1.2;
             ">
                 <span>TOTAL FINIQUITO</span>
-
+    
                 <span style="white-space:nowrap;">
                     ${formatoPesos.format(total)}
                 </span>
@@ -3207,6 +3216,8 @@ function construirVariablesFiniquito(finiquito) {
         </div>
     `;
 
+
+    
     const fechaFinal = finiquito.fecha_termino_efectiva
     ? new Date(`${finiquito.fecha_termino_efectiva}T00:00:00`)
         .toLocaleDateString("es-CL")
@@ -3985,48 +3996,73 @@ async function abrirModalFiniquito(contratoId) {
                 }
                 
                 // 3. Construir las variables propias del finiquito.
-                
+
                 const variablesFiniquito =
                     construirVariablesFiniquito(finiquitoPendiente);
                 
                 
-                // 4. Combinar ambas fuentes.
-                // Las variables del finiquito tienen prioridad ante cualquier coincidencia.
+                // 4. Recuperar los datos de la empresa.
+                
+                const empresa = await empresasService.getById(
+                    contrato.empresa_id
+                );
+                
+                if (!empresa) {
+                    throw new Error(
+                        "No fue posible recuperar los datos de la empresa."
+                    );
+                }
+                
+                
+                // 5. Combinar las variables históricas y las del finiquito.
+                
+                // Las variables propias del finiquito tienen prioridad.
                 
                 const variablesCompletas = {
                     ...variablesContrato,
                     ...variablesFiniquito
                 };
                 
-                // 5. Reemplazar las variables en la plantilla.
                 
-                const contenidoHtml = reemplazarVariables(
-                    plantillaCompleta.contenido,
+                // 6. Procesar los marcadores especiales de firma.
+                
+                const contenidoConFirmas = procesarVariablesFirma(
+                    plantillaCompleta.contenido
+                );
+                
+                
+                // 7. Reemplazar las variables de la plantilla.
+                
+                let contenidoHtml = reemplazarVariables(
+                    contenidoConFirmas,
                     variablesCompletas
                 );
                 
-            
-                if (!contenidoHtml?.trim()) {
-                    throw new Error("La plantilla no generó contenido.");
-                }
-            
-                // 4. Recuperar los datos de la empresa.
-            
-                const empresa = await empresasService.getById(
-                    contrato.empresa_id
+                
+                // 8. Insertar la firma del representante legal.
+                
+                contenidoHtml = await insertarFirmaRepresentante(
+                    contenidoHtml,
+                    empresa
                 );
-            
-                if (!empresa) {
-                    throw new Error("No fue posible recuperar los datos de la empresa.");
+                
+                
+                if (!contenidoHtml?.trim()) {
+                    throw new Error(
+                        "La plantilla no generó contenido."
+                    );
                 }
-            
+                
+                
+                // 9. Recuperar el logo de la empresa.
+                
                 const logoUrl = empresa.logo_path
                     ? await storageService.createSignedUrlLogo(
                         empresa.logo_path
                     )
                     : null;
             
-                // 5. Construir el documento HTML.
+                // 10. Construir el documento HTML.
             
                 const documentoPdfHtml = await construirDocumentoHtml(
                     contenidoHtml,
@@ -4035,7 +4071,7 @@ async function abrirModalFiniquito(contratoId) {
                     "FINIQUITO"
                 );
             
-                // 6. Generar el PDF.
+                // 11. Generar el PDF.
             
                 const response = await fetch(
                     "https://api.cubika.cl/api/pdf",
