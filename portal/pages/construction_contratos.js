@@ -7340,103 +7340,86 @@ function formatearSueldo(valor) {
 
 function determinarEstadoContrato(contrato) {
 
-    const hoy =
-        new Date();
+    // Obtener la fecha calendario actual de Chile.
+    const partesHoy = new Intl.DateTimeFormat("en-CA", {
+        timeZone: "America/Santiago",
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(new Date());
 
-    const fechaInicio =
-        contrato.fecha_inicio
-            ? new Date(
-                contrato.fecha_inicio
-            )
-            : null;
+    const obtenerParte = (tipo) =>
+        partesHoy.find(parte => parte.type === tipo)?.value;
 
-    const fechaTermino =
-        contrato.fecha_termino
-            ? new Date(
-                contrato.fecha_termino
-            )
-            : null;
+    const hoy = [
+        obtenerParte("year"),
+        obtenerParte("month"),
+        obtenerParte("day")
+    ].join("-");
+
+    // Las fechas DATE de PostgreSQL se comparan como
+    // fechas calendario, sin convertirlas a UTC.
+    const fechaInicio = contrato.fecha_inicio
+        ? String(contrato.fecha_inicio).slice(0, 10)
+        : null;
+
+    const fechaTermino = contrato.fecha_termino
+        ? String(contrato.fecha_termino).slice(0, 10)
+        : null;
 
 
-    // Finiquitado es un estado
-    // explícitamente asignado.
-    if (
-        contrato.estado?.codigo ===
-        "FINIQUITADO"
-    ) {
-
+    // 1. FINIQUITADO tiene prioridad absoluta.
+    if (contrato.estado?.codigo === "FINIQUITADO") {
         return "FINIQUITADO";
-
     }
 
 
-    // Un contrato sin fecha de término
-    // nunca puede vencer.
-    if (
-        !fechaTermino
-    ) {
-
-        if (
-            fechaInicio &&
-            hoy < fechaInicio
-        ) {
-
-            return "GENERADO";
-
-        }
-
-        return "ACTIVO";
-
-    }
-
-
-    // Ya pasó la fecha de término.
-    if (
-        hoy > fechaTermino
-    ) {
-
+    // 2. Fecha de término anterior a hoy.
+    if (fechaTermino && fechaTermino < hoy) {
         return "VENCIDO";
-
     }
 
 
-    // Faltan 15 días o menos.
-    const diferenciaMs =
-        fechaTermino - hoy;
+    // 3. Contrato que todavía no comienza.
+    if (fechaInicio && fechaInicio > hoy) {
+        return "GENERADO";
+    }
 
-    const diasRestantes =
-        diferenciaMs /
-        (
-            1000 *
-            60 *
-            60 *
-            24
+
+    // 4. Contrato que vence dentro de los próximos 15 días.
+    if (fechaTermino) {
+
+        const [anioTermino, mesTermino, diaTermino] =
+            fechaTermino.split("-").map(Number);
+
+        const [anioHoy, mesHoy, diaHoy] =
+            hoy.split("-").map(Number);
+
+        const terminoUTC = Date.UTC(
+            anioTermino,
+            mesTermino - 1,
+            diaTermino
         );
 
+        const hoyUTC = Date.UTC(
+            anioHoy,
+            mesHoy - 1,
+            diaHoy
+        );
 
-    if (
-        diasRestantes <= 15
-    ) {
+        const diasRestantes =
+            (terminoUTC - hoyUTC) / (1000 * 60 * 60 * 24);
 
-        return "PROXIMO_VENCER";
-
+        if (diasRestantes <= 15) {
+            return "PROXIMO_VENCER";
+        }
     }
 
 
-    // Todavía no comienza.
-    if (
-        fechaInicio &&
-        hoy < fechaInicio
-    ) {
-
-        return "GENERADO";
-
-    }
-
-
+    // 5. Cualquier otro caso.
     return "ACTIVO";
-
 }
+
 
 
 async function sincronizarEstadoContrato(contrato) {
