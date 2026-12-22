@@ -1016,8 +1016,8 @@ contratosTodos
                                                     <button
                                                         type="button"
                                                         class="cubika-more-item"
-                                                        disabled
-                                                        title="Próximamente"
+                                                        data-action="certificado"
+                                                        data-contrato-id="${contrato.id}"
                                                     >
                                                         Generar Certificado
                                                     </button>
@@ -1907,6 +1907,31 @@ function configurarAccionesContratos() {
                 }
             
                 abrirSelectorPlantillaComplemento(contratoId);
+            }
+
+
+            if (accion === "certificado") {
+            
+                const menu = boton.closest(".cubika-more-menu");
+            
+                if (menu) {
+            
+                    menu.hidden = true;
+            
+                    menu._cubikaBoton?.setAttribute(
+                        "aria-expanded",
+                        "false"
+                    );
+            
+                    if (menu._cubikaWrapper) {
+                        menu._cubikaWrapper.appendChild(menu);
+                    }
+            
+                }
+            
+                abrirSelectorPlantillaCertificado(contratoId);
+            
+                return;
             }
 
 
@@ -3637,6 +3662,49 @@ async function abrirSelectorPlantillaComplemento(contratoId) {
         alert(
             "No fue posible cargar las plantillas de Complemento."
         );
+
+    }
+
+}
+
+
+
+async function abrirSelectorPlantillaCertificado(contratoId) {
+
+    const contrato = contratosVisibles.find(
+        item => String(item.id) === String(contratoId)
+    );
+
+    if (!contrato) {
+        alert("No se encontró el contrato seleccionado.");
+        return;
+    }
+
+    try {
+
+        const plantillas =
+            await plantillasDocumentoService.getCertificados();
+
+        if (!plantillas?.length) {
+            alert("No hay plantillas de certificados activas.");
+            return;
+        }
+
+        // Aquí abriremos el modal selector de plantillas.
+        // El siguiente paso será conectar la plantilla elegida
+        // con el formulario dinámico de variables.
+
+        console.log("Contrato seleccionado:", contrato);
+        console.log("Plantillas disponibles:", plantillas);
+
+    } catch (error) {
+
+        console.error(
+            "Error al cargar certificados:",
+            error
+        );
+
+        alert("No fue posible cargar las plantillas de certificados.");
 
     }
 
