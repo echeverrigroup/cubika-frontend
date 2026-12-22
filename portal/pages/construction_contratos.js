@@ -1067,8 +1067,8 @@ contratosTodos
                                                     <button
                                                         type="button"
                                                         class="cubika-more-item"
-                                                        disabled
-                                                        title="Próximamente"
+                                                        data-action="contrato-firmado"
+                                                        data-contrato-id="${contrato.id}"
                                                     >
                                                         Ver Contrato Firmado
                                                     </button>
@@ -1214,6 +1214,441 @@ async function descargarContratoPDF(contratoId) {
     }
 }
 
+
+
+
+async function abrirModalContratoFirmado(contratoId) {
+
+    const contrato = contratosVisibles.find(
+        item => String(item.id) === String(contratoId)
+    );
+
+    if (!contrato) {
+        console.error("No se encontró el contrato:", contratoId);
+        return;
+    }
+
+    if (!contrato.empresa_id || !contrato.worker_id) {
+        alert("Faltan datos para localizar el contrato firmado.");
+        return;
+    }
+
+    // Evitar que se acumulen modales.
+    document.getElementById("modalContratoFirmado")?.remove();
+
+    const modal = document.createElement("div");
+
+    modal.id = "modalContratoFirmado";
+    modal.className = "cubika-modal-overlay";
+
+    modal.innerHTML = `
+        <div
+            class="cubika-modal contrato-firmado-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tituloContratoFirmado"
+        >
+
+            <div class="cubika-modal-header">
+
+                <div>
+                    <h2 id="tituloContratoFirmado">
+                        Contrato firmado
+                    </h2>
+
+                    <span class="contrato-detalle-numero"
+                        data-numero-contrato>
+                    </span>
+                </div>
+
+                <button
+                    type="button"
+                    class="cubika-modal-close"
+                    data-cerrar-firmado
+                    aria-label="Cerrar"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <div class="contrato-firmado-contenido">
+
+                <div
+                    class="contrato-firmado-vacio"
+                    data-pdf-vacio
+                >
+                    <p>
+                        Este contrato todavía no tiene un PDF firmado registrado.
+                    </p>
+
+                    <p>
+                        Puedes cargar el documento firmado para incorporarlo
+                        al expediente del contrato.
+                    </p>
+                </div>
+
+                <iframe
+                    class="contrato-firmado-visor"
+                    data-pdf-visor
+                    title="Visualizador del contrato firmado"
+                    hidden
+                ></iframe>
+
+            </div>
+
+            <div class="contrato-firmado-estado"
+                data-estado-operacion
+                aria-live="polite">
+            </div>
+
+            <div class="cubika-modal-footer contrato-firmado-footer">
+
+                <input
+                    type="file"
+                    accept=".pdf,application/pdf"
+                    data-input-pdf-firmado
+                    hidden
+                >
+
+                <button
+                    type="button"
+                    class="btn-detalle-historial"
+                    data-seleccionar-pdf
+                >
+                    Seleccionar PDF
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-cubika-green"
+                    data-guardar-pdf
+                    disabled
+                >
+                    Guardar PDF firmado
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-detalle-historial"
+                    data-descargar-pdf
+                    disabled
+                >
+                    Descargar PDF
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-detalle-cerrar"
+                    data-cerrar-firmado
+                >
+                    Cerrar
+                </button>
+
+            </div>
+
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const input = modal.querySelector("[data-input-pdf-firmado]");
+    const btnSeleccionar = modal.querySelector("[data-seleccionar-pdf]");
+    const btnGuardar = modal.querySelector("[data-guardar-pdf]");
+    const btnDescargar = modal.querySelector("[data-descargar-pdf]");
+
+    const visor = modal.querySelector("[data-pdf-visor]");
+    const mensajeVacio = modal.querySelector("[data-pdf-vacio]");
+    const estadoOperacion = modal.querySelector("[data-estado-operacion]");
+
+    const numeroContrato = modal.querySelector("[data-numero-contrato]");
+
+    numeroContrato.textContent =
+        contrato.numero_contrato
+            ? `N.º ${contrato.numero_contrato}`
+            : "Contrato sin número";
+
+    let archivoSeleccionado = null;
+
+    let rutaPdfFirmado = contrato.pdf_firmado_path ?? null;
+
+    let urlFirmadaActual = null;
+
+    const rutaEsperada =
+        `${contrato.empresa_id}/${contrato.worker_id}/${contrato.id}/contrato_firmado.pdf`;
+
+    function mostrarEstado(mensaje, error = false) {
+        estadoOperacion.textContent = mensaje;
+        estadoOperacion.classList.toggle(
+            "error",
+            error
+        );
+    }
+
+    function mostrarVisor(url) {
+        visor.src = url;
+        visor.hidden = false;
+        mensajeVacio.hidden = true;
+
+        btnDescargar.disabled = false;
+    }
+
+    function mostrarSinPDF(mensaje = null) {
+        visor.hidden = true;
+        visor.removeAttribute("src");
+
+        mensajeVacio.hidden = false;
+
+        if (mensaje) {
+            mensajeVacio.querySelector("p").textContent = mensaje;
+        }
+
+        btnDescargar.disabled = true;
+    }
+
+    async function cargarPDFFirmado() {
+
+        if (!rutaPdfFirmado) {
+            mostrarSinPDF();
+            return;
+        }
+
+        try {
+
+            const url = await storageService
+                .createSignedUrlContratoFirmado(rutaPdfFirmado);
+
+            urlFirmadaActual = url;
+
+            mostrarVisor(url);
+
+        } catch (error) {
+
+            console.error(
+                "Error al recuperar el contrato firmado:",
+                error
+            );
+
+            mostrarSinPDF(
+                "No fue posible recuperar el PDF firmado. Puedes seleccionar otro archivo para reemplazarlo."
+            );
+
+            mostrarEstado(
+                "No fue posible visualizar el documento registrado.",
+                true
+            );
+        }
+    }
+
+    // Cargar el documento existente, si corresponde.
+    await cargarPDFFirmado();
+
+    // Seleccionar archivo.
+    btnSeleccionar.addEventListener("click", () => {
+        input.click();
+    });
+
+    input.addEventListener("change", () => {
+
+        const archivo = input.files?.[0];
+
+        if (!archivo) {
+            archivoSeleccionado = null;
+            btnGuardar.disabled = true;
+            return;
+        }
+
+        const esPDF =
+            archivo.type === "application/pdf" ||
+            archivo.name.toLowerCase().endsWith(".pdf");
+
+        if (!esPDF || archivo.size === 0) {
+
+            archivoSeleccionado = null;
+            input.value = "";
+
+            btnGuardar.disabled = true;
+
+            mostrarEstado(
+                "Debes seleccionar un archivo PDF válido.",
+                true
+            );
+
+            return;
+        }
+
+        archivoSeleccionado = archivo;
+
+        btnGuardar.disabled = false;
+
+        mostrarEstado(
+            `Archivo seleccionado: ${archivo.name}`
+        );
+
+        btnGuardar.textContent =
+            rutaPdfFirmado
+                ? "Reemplazar PDF firmado"
+                : "Guardar PDF firmado";
+    });
+
+    // Subir o reemplazar el PDF.
+    btnGuardar.addEventListener("click", async () => {
+
+        if (!archivoSeleccionado) return;
+
+        btnGuardar.disabled = true;
+        btnSeleccionar.disabled = true;
+
+        mostrarEstado("Subiendo contrato firmado...");
+
+        try {
+
+            const resultado = await storageService.uploadContratoFirmado({
+                empresaId: contrato.empresa_id,
+                workerId: contrato.worker_id,
+                contratoId: contrato.id,
+                archivo: archivoSeleccionado
+            });
+
+            const nuevaRuta = resultado.path;
+
+            if (nuevaRuta !== rutaEsperada) {
+                throw new Error(
+                    "La ruta devuelta por Storage no corresponde al contrato."
+                );
+            }
+
+            // Persistir la ruta mediante la RPC segura.
+            await contratosGeneradosService.actualizarPdfFirmadoContrato(
+                contrato.id,
+                nuevaRuta
+            );
+
+            // Actualizar el registro en memoria.
+            contrato.pdf_firmado_path = nuevaRuta;
+
+            rutaPdfFirmado = nuevaRuta;
+
+            archivoSeleccionado = null;
+            input.value = "";
+
+            // Recuperar una URL firmada nueva.
+            const nuevaUrl = await storageService
+                .createSignedUrlContratoFirmado(nuevaRuta);
+
+            urlFirmadaActual = nuevaUrl;
+
+            mostrarVisor(nuevaUrl);
+
+            btnGuardar.textContent = "Guardar PDF firmado";
+
+            mostrarEstado(
+                "Contrato firmado guardado correctamente."
+            );
+
+        } catch (error) {
+
+            console.error(
+                "Error al guardar el contrato firmado:",
+                error
+            );
+
+            mostrarEstado(
+                error.message ||
+                "No fue posible guardar el contrato firmado.",
+                true
+            );
+
+        } finally {
+
+            btnGuardar.disabled = !archivoSeleccionado;
+            btnSeleccionar.disabled = false;
+        }
+    });
+
+    // Descargar el documento.
+    btnDescargar.addEventListener("click", async () => {
+
+        if (!rutaPdfFirmado) return;
+
+        btnDescargar.disabled = true;
+
+        try {
+
+            const url = await storageService
+                .createSignedUrlContratoFirmado(rutaPdfFirmado);
+
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error(
+                    "No fue posible recuperar el PDF."
+                );
+            }
+
+            const blob = await response.blob();
+
+            if (!blob.size) {
+                throw new Error("El PDF está vacío.");
+            }
+
+            const urlTemporal = URL.createObjectURL(blob);
+
+            const enlace = document.createElement("a");
+
+            enlace.href = urlTemporal;
+
+            enlace.download =
+                `contrato-firmado-${contrato.numero_contrato ?? contrato.id}.pdf`;
+
+            document.body.appendChild(enlace);
+            enlace.click();
+            enlace.remove();
+
+            setTimeout(() => {
+                URL.revokeObjectURL(urlTemporal);
+            }, 1000);
+
+        } catch (error) {
+
+            console.error(
+                "Error al descargar el contrato firmado:",
+                error
+            );
+
+            mostrarEstado(
+                "No fue posible descargar el contrato firmado.",
+                true
+            );
+
+        } finally {
+
+            btnDescargar.disabled = false;
+        }
+    });
+
+    // Cerrar modal.
+    const cerrar = () => {
+
+        visor.removeAttribute("src");
+
+        if (urlFirmadaActual) {
+            urlFirmadaActual = null;
+        }
+
+        modal.remove();
+    };
+
+    modal.querySelectorAll("[data-cerrar-firmado]").forEach(boton => {
+        boton.addEventListener("click", cerrar);
+    });
+
+    modal.addEventListener("click", event => {
+        if (event.target === modal) {
+            cerrar();
+        }
+    });
+}
 
 
 
@@ -1416,6 +1851,30 @@ function configurarAccionesContratos() {
                 }
             
                 abrirModalFiniquito(contratoId);
+                return;
+            }
+
+
+            if (accion === "contrato-firmado") {
+
+                const menu = boton.closest(".cubika-more-menu");
+            
+                if (menu) {
+            
+                    menu.hidden = true;
+            
+                    menu._cubikaBoton?.setAttribute(
+                        "aria-expanded",
+                        "false"
+                    );
+            
+                    if (menu._cubikaWrapper) {
+                        menu._cubikaWrapper.appendChild(menu);
+                    }
+                }
+            
+                abrirModalContratoFirmado(contratoId);
+            
                 return;
             }
 
