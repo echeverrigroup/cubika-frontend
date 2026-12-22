@@ -34,6 +34,10 @@ import {
     obtenerVariablesPlantilla
 } from "../modules/construccion/documentEngine.js";
 
+import {
+    construirContextoDocumento
+} from "../modules/construccion/documentContextEngine.js";
+
 
 import {
     constructorasService
@@ -4007,10 +4011,10 @@ async function abrirModalFiniquito(contratoId) {
                 }
 
                 
-                // 2. Recuperar las variables históricas del contrato madre.
-                
+                // 2. Recuperar y validar el snapshot histórico del contrato madre.
+
                 const variablesContrato = contrato.variables || {};
-                
+
                 if (
                     typeof variablesContrato !== "object" ||
                     Array.isArray(variablesContrato)
@@ -4019,32 +4023,88 @@ async function abrirModalFiniquito(contratoId) {
                         "Las variables históricas del contrato no tienen un formato válido."
                     );
                 }
-                
-                // 3. Construir las variables propias del finiquito.
 
-                const variablesFiniquito =
-                    construirVariablesFiniquito(finiquitoPendiente);
-                
-                
-                // 4. Recuperar los datos de la empresa.
-                
-                const empresa = await empresasService.getById(
-                    contrato.empresa_id
-                );
-                
+                // 3. Recuperar entidades, anexos y catálogos del tenant.
+
+                const [
+                    empresa,
+                    trabajador,
+                    documentosGenerados,
+                    obras,
+                    cargos,
+                    constructoras,
+                    tiposContrato
+                ] = await Promise.all([
+                    empresasService.getById(contrato.empresa_id),
+                    workersService.getById(contrato.worker_id),
+                    contratosGeneradosService.getAll(),
+                    obrasService.getAll(),
+                    cargosService.getAll(),
+                    constructorasService.getAll(),
+                    tiposContratoService.getAll()
+                ]);
+
                 if (!empresa) {
                     throw new Error(
                         "No fue posible recuperar los datos de la empresa."
                     );
                 }
-                
-                
-                // 5. Combinar las variables históricas y las del finiquito.
-                
-                // Las variables propias del finiquito tienen prioridad.
-                
+
+                if (!trabajador) {
+                    throw new Error(
+                        "No fue posible recuperar los datos del trabajador."
+                    );
+                }
+
+                // 4. Filtrar los anexos pertenecientes al contrato madre.
+
+                const anexosContrato = (documentosGenerados || []).filter(
+                    documento =>
+                        String(documento.contrato_madre_id) === String(contrato.id) &&
+                        String(documento.tipo_documento || "").toUpperCase() === "ANEXO"
+                );
+
+                // 5. Reconstruir el contexto contractual a la fecha efectiva
+                // de término. El motor excluye anexos con vigencia en esa fecha.
+
+                const contextoDocumento = construirContextoDocumento({
+                    tipoDocumento: "FINIQUITO",
+                    contrato,
+                    anexos: anexosContrato,
+                    documento: finiquitoPendiente,
+                    fechaReferencia: finiquitoPendiente.fecha_termino_efectiva,
+                    entidades: {
+                        empresa,
+                        trabajador
+                    },
+                    catalogos: {
+                        obras: obras || [],
+                        cargos: cargos || [],
+                        constructoras: constructoras || [],
+                        tiposContrato: tiposContrato || []
+                    }
+                });
+
+                // 6. Resolver las variables generales y contextuales.
+
+                const variablesContexto = construirVariables(
+                    contextoDocumento
+                );
+
+                // 7. Construir las variables propias del finiquito.
+
+                const variablesFiniquito = construirVariablesFiniquito(
+                    finiquitoPendiente
+                );
+
+                // 8. Combinar las fuentes documentales.
+                // El contexto reconstruido prevalece sobre el snapshot en las
+                // variables contractuales actuales; el finiquito prevalece
+                // sobre ambas fuentes en sus variables específicas.
+
                 const variablesCompletas = {
                     ...variablesContrato,
+                    ...variablesContexto,
                     ...variablesFiniquito
                 };
                 
@@ -4129,7 +4189,7 @@ async function abrirModalFiniquito(contratoId) {
             
                 finiquitoPendiente = {
                     ...finiquitoPendiente,
-                    variables: variablesFiniquito,
+                    variables: variablesCompletas,
                     contenido_html: contenidoHtml,
                     pdfBlob
                 };
@@ -5914,20 +5974,6 @@ if (esTraslado) {
             if (!empresa || !trabajador || !plantillaCompleta) {
                 throw new Error(
                     "No fue posible recuperar todos los antecedentes necesarios para generar el anexo."
-                );
-            }
-            
-            if (
-                typeof plantillaCompleta.contenido !== "string" ||
-                !plantillaCompleta.contenido.trim()
-            ) {
-                console.error("Plantilla de anexo sin contenido:", {
-                    plantillaId: plantilla.id,
-                    plantilla: plantillaCompleta
-                });
-            
-                throw new Error(
-                    "La plantilla seleccionada no contiene contenido documental válido. Revisa su registro y el servicio de recuperación."
                 );
             }
 
