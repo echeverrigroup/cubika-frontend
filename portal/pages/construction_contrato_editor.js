@@ -2183,6 +2183,13 @@ async function cargarPaso3() {
 
 
 export function procesarVariablesFirma(contenido) {
+
+    if (typeof contenido !== "string") {
+        throw new Error(
+            "No se puede procesar la firma: el contenido de la plantilla no es válido."
+        );
+    }
+    
     const firmaEmpleador = `
         <div class="firma-bloque firma-empleador">
             <div class="firma-espacio"></div>
