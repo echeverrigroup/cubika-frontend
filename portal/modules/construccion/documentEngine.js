@@ -3,675 +3,518 @@ import {
     DOCUMENT_VARIABLE_CONTEXT_MAP
 } from "./documentVariableMap.js";
 
-
 import {
     DOCUMENT_VARIABLE_SET,
-    ALL_DOCUMENT_VARIABLES
-}
-from "./documentVariables.js";
-
-
+    DOCUMENT_VARIABLE_METADATA
+} from "./documentVariables.js";
 
 
 const MESES = [
-
-    "enero",
-    "febrero",
-    "marzo",
-    "abril",
-    "mayo",
-    "junio",
-    "julio",
-    "agosto",
-    "septiembre",
-    "octubre",
-    "noviembre",
-    "diciembre"
-
+    "enero", "febrero", "marzo", "abril", "mayo", "junio",
+    "julio", "agosto", "septiembre", "octubre", "noviembre", "diciembre"
 ];
 
+const MESES_MAYUSCULA = [
+    "ENERO", "FEBRERO", "MARZO", "ABRIL", "MAYO", "JUNIO",
+    "JULIO", "AGOSTO", "SEPTIEMBRE", "OCTUBRE", "NOVIEMBRE", "DICIEMBRE"
+];
 
-export function formatearFechaTexto(
-    fecha
-) {
-
-    if (!fecha)
-        return "";
-
-    let d;
-
-    if (
-        typeof fecha === "string" &&
-        /^\d{4}-\d{2}-\d{2}$/.test(
-            fecha
-        )
-    ) {
-
-        const [
-            anio,
-            mes,
-            dia
-        ] = fecha
-            .split("-")
-            .map(Number);
-
-        d = new Date(
-            anio,
-            mes - 1,
-            dia
-        );
-
-    }
-    else {
-
-        d =
-            new Date(
-                fecha
-            );
-
-    }
-
-    if (
-        isNaN(
-            d.getTime()
-        )
-    ) {
-
-        return "";
-    }
-
-    const dia =
-        d.getDate();
-
-    const mes =
-        MESES[
-            d.getMonth()
-        ];
-
-    const anio =
-        d.getFullYear();
-
-    return `${dia} de ${mes} de ${anio}`;
-
-}
+const ZONA_HORARIA = "America/Santiago";
 
 
+/* =========================================================
+   FECHAS
+========================================================= */
 
+function obtenerPartesFechaChile(fecha = new Date()) {
+    const date = fecha instanceof Date ? fecha : new Date(fecha);
 
-export function obtenerNombreCompleto(
-    trabajador
-) {
+    if (Number.isNaN(date.getTime())) return null;
 
-    if (!trabajador)
-        return "";
+    const partes = new Intl.DateTimeFormat("en-CA", {
+        timeZone: ZONA_HORARIA,
+        year: "numeric",
+        month: "2-digit",
+        day: "2-digit"
+    }).formatToParts(date);
 
-    return [
-
-        trabajador.nombres,
-
-        trabajador.apellido_paterno,
-
-        trabajador.apellido_materno
-
-    ]
-        .filter(Boolean)
-        .join(" ");
-
-}
-
-
-export function formatearMoneda(
-    valor
-) {
-
-    if (
-        valor === null ||
-        valor === undefined
-    ) {
-
-        return "";
-    }
-
-    return Number(
-        valor
-    ).toLocaleString(
-        "es-CL"
+    const valores = Object.fromEntries(
+        partes.map(parte => [parte.type, parte.value])
     );
 
+    return {
+        anio: Number(valores.year),
+        mes: Number(valores.month),
+        dia: Number(valores.day)
+    };
+}
+
+function obtenerFechaChile() {
+    const partes = obtenerPartesFechaChile();
+
+    if (!partes) return "";
+
+    return [
+        String(partes.anio).padStart(4, "0"),
+        String(partes.mes).padStart(2, "0"),
+        String(partes.dia).padStart(2, "0")
+    ].join("-");
+}
+
+function obtenerPartesFecha(valor) {
+    if (valor === null || valor === undefined || valor === "") return null;
+
+    // Las fechas ISO sin hora representan una fecha calendario, no un instante.
+    if (typeof valor === "string") {
+        const coincidencia = valor.match(/^(\d{4})-(\d{2})-(\d{2})$/);
+
+        if (coincidencia) {
+            const [, anio, mes, dia] = coincidencia.map(Number);
+            const fechaUTC = new Date(Date.UTC(anio, mes - 1, dia));
+
+            if (
+                fechaUTC.getUTCFullYear() !== anio ||
+                fechaUTC.getUTCMonth() !== mes - 1 ||
+                fechaUTC.getUTCDate() !== dia
+            ) {
+                return null;
+            }
+
+            return { anio, mes, dia };
+        }
+    }
+
+    // Los timestamps se interpretan en la zona horaria de Chile.
+    return obtenerPartesFechaChile(valor);
+}
+
+export function formatearFechaTexto(fecha) {
+    const partes = obtenerPartesFecha(fecha);
+
+    if (!partes || partes.mes < 1 || partes.mes > 12) return "";
+
+    return `${partes.dia} de ${MESES[partes.mes - 1]} de ${partes.anio}`;
 }
 
 
+/* =========================================================
+   ENTIDADES Y FORMATO DE VALORES
+========================================================= */
+
+export function obtenerNombreCompleto(trabajador) {
+    if (!trabajador) return "";
+
+    return [
+        trabajador.nombres,
+        trabajador.apellido_paterno,
+        trabajador.apellido_materno
+    ]
+        .filter(valor => valor !== null && valor !== undefined && String(valor).trim())
+        .map(valor => String(valor).trim())
+        .join(" ");
+}
+
+export function formatearMoneda(valor) {
+    if (valor === null || valor === undefined || valor === "") return "";
+
+    const numero = Number(valor);
+
+    if (!Number.isFinite(numero)) return "";
+
+    return numero.toLocaleString("es-CL", {
+        maximumFractionDigits: 2
+    });
+}
+
+
+/* =========================================================
+   NÚMEROS A LETRAS
+========================================================= */
+
 const UNIDADES = [
-
-    "",
-    "uno",
-    "dos",
-    "tres",
-    "cuatro",
-    "cinco",
-    "seis",
-    "siete",
-    "ocho",
-    "nueve"
-
+    "", "uno", "dos", "tres", "cuatro",
+    "cinco", "seis", "siete", "ocho", "nueve"
 ];
 
 const DECENAS = [
-
-    "",
-    "diez",
-    "veinte",
-    "treinta",
-    "cuarenta",
-    "cincuenta",
-    "sesenta",
-    "setenta",
-    "ochenta",
-    "noventa"
-
+    "", "diez", "veinte", "treinta", "cuarenta",
+    "cincuenta", "sesenta", "setenta", "ochenta", "noventa"
 ];
 
 const CENTENAS = [
-
-    "",
-    "ciento",
-    "doscientos",
-    "trescientos",
-    "cuatrocientos",
-    "quinientos",
-    "seiscientos",
-    "setecientos",
-    "ochocientos",
-    "novecientos"
-
+    "", "ciento", "doscientos", "trescientos", "cuatrocientos",
+    "quinientos", "seiscientos", "setecientos", "ochocientos", "novecientos"
 ];
 
-
-function convertirMenor100(
-    numero
-) {
-
+function convertirMenor100(numero) {
     const especiales = {
-
         0: "",
-        10: "diez",
-        11: "once",
-        12: "doce",
-        13: "trece",
-        14: "catorce",
-        15: "quince",
-        16: "dieciséis",
-        17: "diecisiete",
-        18: "dieciocho",
-        19: "diecinueve",
-        20: "veinte",
-        21: "veintiuno",
-        22: "veintidós",
-        23: "veintitrés",
-        24: "veinticuatro",
-        25: "veinticinco",
-        26: "veintiséis",
-        27: "veintisiete",
-        28: "veintiocho",
+        10: "diez", 11: "once", 12: "doce", 13: "trece", 14: "catorce",
+        15: "quince", 16: "dieciséis", 17: "diecisiete", 18: "dieciocho",
+        19: "diecinueve", 20: "veinte", 21: "veintiuno", 22: "veintidós",
+        23: "veintitrés", 24: "veinticuatro", 25: "veinticinco",
+        26: "veintiséis", 27: "veintisiete", 28: "veintiocho",
         29: "veintinueve"
-
     };
 
-    if (
-        especiales[numero]
-    ) {
-
-        return especiales[
-            numero
-        ];
-
+    if (Object.prototype.hasOwnProperty.call(especiales, numero)) {
+        return especiales[numero];
     }
 
-    const decena =
-        Math.floor(
-            numero / 10
-        );
+    const decena = Math.floor(numero / 10);
+    const unidad = numero % 10;
 
-    const unidad =
-        numero % 10;
+    if (!unidad) return DECENAS[decena];
 
-    if (!unidad)
-        return DECENAS[
-            decena
-        ];
-
-    return `${DECENAS[
-        decena
-    ]} y ${
-        UNIDADES[
-            unidad
-        ]
-    }`;
-
+    return `${DECENAS[decena]} y ${UNIDADES[unidad]}`;
 }
 
+function convertirMenor1000(numero) {
+    if (numero === 0) return "";
+    if (numero === 100) return "cien";
 
-function convertirMenor1000(
-    numero
-) {
+    const centenas = Math.floor(numero / 100);
+    const resto = numero % 100;
 
-    if (numero === 0)
-        return "";
+    let texto = centenas ? CENTENAS[centenas] : "";
 
-    if (numero === 100)
-        return "cien";
-
-    const centenas =
-        Math.floor(
-            numero / 100
-        );
-
-    const resto =
-        numero % 100;
-
-    let texto = "";
-
-    if (
-        centenas
-    ) {
-
-        texto +=
-            CENTENAS[
-                centenas
-            ];
-
-    }
-
-    if (
-        resto
-    ) {
-
-        if (texto)
-            texto += " ";
-
-        texto +=
-            convertirMenor100(
-                resto
-            );
-
+    if (resto) {
+        if (texto) texto += " ";
+        texto += convertirMenor100(resto);
     }
 
     return texto;
-
 }
 
+function convertirGrupo(numero, singular, plural) {
+    if (!numero) return "";
 
-export function numeroALetras(
-    numero
-) {
+    if (numero === 1) return singular;
 
-    numero =
-        Number(numero);
+    return `${convertirMenor1000(numero)} ${plural}`;
+}
 
-    if (
-        !numero
-    ) {
+export function numeroALetras(valor) {
+    if (valor === null || valor === undefined || valor === "") return "";
 
-        return "Cero pesos";
+    const numero = Number(valor);
+
+    if (!Number.isFinite(numero)) return "";
+
+    if (numero === 0) return "Cero pesos";
+
+    if (!Number.isInteger(numero)) {
+        // Los montos documentales se expresan en pesos enteros.
+        // No se inventa una representación para decimales.
+        return "";
     }
 
-    let texto = "";
+    if (numero < 0) {
+        return `Menos ${numeroALetras(Math.abs(numero)).toLowerCase()}`;
+    }
 
+    if (numero > 999999999) return "";
 
+    const millones = Math.floor(numero / 1000000);
+    const miles = Math.floor((numero % 1000000) / 1000);
+    const resto = numero % 1000;
 
-    const millones =
-        Math.floor(
-            numero /
-            1000000
-        );
-
-    numero =
-        numero %
-        1000000;
-
-
-
-    const miles =
-        Math.floor(
-            numero /
-            1000
-        );
-
-    const resto =
-        numero %
-        1000;
-
-
+    const partes = [];
 
     if (millones) {
-
-        if (
-            millones === 1
-        ) {
-
-            texto +=
-                "un millón";
-
-        }
-        else {
-
-            texto +=
-                `${convertirMenor1000(
-                    millones
-                )} millones`;
-
-        }
-
+        partes.push(convertirGrupo(millones, "un millón", "millones"));
     }
-
-
 
     if (miles) {
-
-        if (texto)
-            texto += " ";
-
-        if (
-            miles === 1
-        ) {
-
-            texto +=
-                "mil";
-
-        }
-        else {
-
-            texto +=
-                `${convertirMenor1000(
-                    miles
-                )} mil`;
-
-        }
-
+        partes.push(miles === 1 ? "mil" : `${convertirMenor1000(miles)} mil`);
     }
-
-
 
     if (resto) {
-
-        if (texto)
-            texto += " ";
-
-        texto +=
-            convertirMenor1000(
-                resto
-            );
-
+        partes.push(convertirMenor1000(resto));
     }
 
-
-
-    texto =
-        texto.trim();
-
-    texto =
-        texto.charAt(0)
-            .toUpperCase()
-        +
-        texto.slice(1);
-
-
-
-    return `${texto} pesos`;
-
+    const texto = partes.join(" ").trim();
+    return `${texto.charAt(0).toUpperCase()}${texto.slice(1)} pesos`;
 }
 
 
+/* =========================================================
+   RESOLUCIÓN DE RUTAS Y CONTEXTOS
+========================================================= */
 
+export function obtenerValorRuta(objeto, ruta) {
+    if (!objeto || !ruta) return null;
 
-
-
-
-/*
-=========================================
-OBTENER VALOR DESDE UNA RUTA
-=========================================
-*/
-
-export function obtenerValorRuta(
-    objeto,
-    ruta
-) {
-
-    if (!objeto || !ruta)
-        return null;
-
-    return ruta
-        .split(".")
-        .reduce(
-
-            (
-                actual,
-                propiedad
-            ) => {
-
-                if (
-                    actual === null ||
-                    actual === undefined
-                ) {
-
-                    return null;
-
-                }
-
-                return actual[
-                    propiedad
-                ];
-
-            },
-
-            objeto
-
-        );
-
+    return ruta.split(".").reduce((actual, propiedad) => {
+        if (actual === null || actual === undefined) return null;
+        return actual[propiedad];
+    }, objeto);
 }
 
+function normalizarClaveContexto(contexto) {
+    const clave = String(contexto ?? "").trim();
 
+    const equivalencias = {
+        ORIGINAL: "original",
+        PREVIOUS: "anterior",
+        ANTERIOR: "anterior",
+        CURRENT: "current",
+        VIGENTE: "vigente",
+        NEW: "nuevo",
+        NUEVO: "nuevo",
+        DOCUMENT: "documento",
+        DOCUMENTO: "documento",
+        ENTITY: "entidades",
+        ENTIDAD: "entidades",
+        SYSTEM: "sistema",
+        SISTEMA: "sistema"
+    };
 
-/**
- * Resuelve variables del contrato original,
- * condiciones anteriores y condiciones nuevas.
- */
+    return equivalencias[clave.toUpperCase()] ?? clave;
+}
+
+function obtenerContexto(contextos, nombre) {
+    const clave = normalizarClaveContexto(nombre);
+
+    if (clave === "current") {
+        return contextos.current ?? contextos.vigente ?? {};
+    }
+
+    if (clave === "vigente") {
+        return contextos.vigente ?? contextos.current ?? {};
+    }
+
+    return contextos[clave] ?? {};
+}
+
 function construirVariablesContextuales(datos) {
-
     const variables = {};
-
     const contextos = datos?.contextoContractual ?? {};
 
-    Object.entries(DOCUMENT_VARIABLE_CONTEXT_MAP)
-        .forEach(([variable, configuracion]) => {
-
-            const contexto = contextos[configuracion.contexto];
+    Object.entries(DOCUMENT_VARIABLE_CONTEXT_MAP).forEach(
+        ([variable, configuracion]) => {
+            const contexto = obtenerContexto(
+                contextos,
+                configuracion.contexto
+            );
 
             variables[variable] =
-                obtenerValorRuta(
-                    contexto,
-                    configuracion.ruta
-                ) ?? "";
-
-        });
+                obtenerValorRuta(contexto, configuracion.ruta) ?? "";
+        }
+    );
 
     return variables;
 }
 
 
+/* =========================================================
+   VARIABLES DERIVADAS DESDE METADATA
+========================================================= */
 
+function generarVariablesDerivadas(variables) {
+    for (const [nombre, metadata] of Object.entries(DOCUMENT_VARIABLE_METADATA)) {
+        if (!metadata?.derivadoDe) continue;
 
-/*
-=========================================
-CONSTRUIR VARIABLES
-=========================================
-*/
+        const origen = variables[metadata.derivadoDe];
 
-
-function construirDistribucionHoraria(
-    distribuciones = []
-) {
-
-    if (
-        !Array.isArray(
-            distribuciones
-        )
-    ) {
-
-        return "";
-
+        if (metadata.formato === "moneda") {
+            variables[nombre] = formatearMoneda(origen);
+        }
     }
 
+    for (const [nombre, metadata] of Object.entries(DOCUMENT_VARIABLE_METADATA)) {
+        if (!metadata?.aliasDe) continue;
+
+        const origen = variables[metadata.aliasDe];
+
+        if (origen === null || origen === undefined || origen === "") {
+            variables[nombre] = "";
+            continue;
+        }
+
+        const formatoOrigen =
+            DOCUMENT_VARIABLE_METADATA[metadata.aliasDe]?.formato;
+
+        if (formatoOrigen === "fecha") {
+            variables[nombre] = formatearFechaTexto(origen);
+        } else if (formatoOrigen === "moneda") {
+            variables[nombre] = numeroALetras(origen);
+        } else {
+            variables[nombre] = origen;
+        }
+    }
+}
+
+
+/* =========================================================
+   DISTRIBUCIÓN HORARIA
+========================================================= */
+
+function construirDistribucionHoraria(distribuciones = []) {
+    if (!Array.isArray(distribuciones)) return "";
 
     const TEXTO_COLACION =
         "La jornada de trabajo será interrumpida por un descanso de colación de 1 hora.";
 
-
     return distribuciones
+        .filter(distribucion => distribucion?.texto?.trim())
+        .map(distribucion => {
+            const texto = distribucion.texto.trim();
 
-        .filter(
-            distribucion =>
-                distribucion?.texto
-                    ?.trim()
-        )
-
-        .map(
-            distribucion => {
-
-                const texto =
-                    distribucion
-                        .texto
-                        .trim();
-
-
-                if (
-                    distribucion.colacion
-                ) {
-
-                   return `&nbsp;&nbsp;&nbsp;&nbsp;• ${texto}, <span style="font-weight:normal;">${TEXTO_COLACION}</span>`;
-
-                }
-
-
-                return `&nbsp;&nbsp;&nbsp;&nbsp;• ${texto}.`;
-
+            if (distribucion.colacion) {
+                return `&nbsp;&nbsp;&nbsp;&nbsp;• ${texto}, <span style="font-weight:normal;">${TEXTO_COLACION}</span>`;
             }
 
-        )
-
+            return `&nbsp;&nbsp;&nbsp;&nbsp;• ${texto}.`;
+        })
         .join("\n");
+}
 
+function normalizarDistribucionAnexo(distribucion) {
+    if (typeof distribucion === "string") return distribucion.trim();
+
+    if (Array.isArray(distribucion)) {
+        return distribucion
+            .map(item => item?.texto?.trim())
+            .filter(Boolean)
+            .join("\n");
+    }
+
+    return "";
 }
 
 
+/* =========================================================
+   NORMALIZACIÓN DE ENTRADA
+========================================================= */
 
-export function construirVariables(datos = {}) {
-
-    const variables = {};
-
-    // 1. Variables directas existentes.
-    Object.entries(DOCUMENT_VARIABLE_MAP)
-        .forEach(([variable, ruta]) => {
-
-            variables[variable] =
-                obtenerValorRuta(datos, ruta) ?? "";
-
-        });
-
-
-    // 2. Datos calculados existentes.
-    variables.TRABAJADOR =
-        obtenerNombreCompleto(datos.trabajador);
-
-    variables.FECHA_ACTUAL =
-        new Date().toISOString().split("T")[0];
-
-    variables.FECHA_ACTUAL_TEXTO =
-        formatearFechaTexto(new Date());
-
-    variables.FECHA_NACIMIENTO_TEXTO =
-        formatearFechaTexto(variables.FECHA_NACIMIENTO);
-
-    variables.FECHA_INICIO_TEXTO =
-        formatearFechaTexto(variables.FECHA_INICIO);
-
-    variables.FECHA_VIGENCIA_TEXTO =
-        formatearFechaTexto(datos.fechaVigencia);
-
-    variables.FECHA_TERMINO_TEXTO =
-        formatearFechaTexto(variables.FECHA_TERMINO);
-
-
-    // 3. Formato de sueldo existente.
-    variables.SUELDO_FORMATO =
-        formatearMoneda(variables.SUELDO);
-
-
-    // 4. Distribución horaria.
-    // Los contratos mantienen su formato HTML actual.
-    // Los anexos reciben texto plano.
-
-    const tipoDocumento = String(
-        datos.tipoDocumento ??
-        datos.tipo_documento ??
+function obtenerTipoDocumento(datos) {
+    return String(
+        datos?.tipoDocumento ??
+        datos?.tipo_documento ??
+        datos?.documento?.tipoDocumento ??
+        datos?.documento?.tipo_documento ??
         ""
-    ).toUpperCase();
+    ).trim().toUpperCase();
+}
 
-    const distribucionHoraria =
-        datos.contrato?.distribucion_horaria;
+function obtenerFechaVigencia(datos) {
+    return (
+        datos?.fechaVigencia ??
+        datos?.fecha_vigencia ??
+        datos?.documento?.fechaVigencia ??
+        datos?.documento?.fecha_vigencia ??
+        datos?.fechaReferencia ??
+        ""
+    );
+}
 
-    if (tipoDocumento === "ANEXO") {
+function resolverTipoContrato(datos, valorActual) {
+    const contrato = datos?.contrato ?? {};
 
-        if (typeof distribucionHoraria === "string") {
+    const nombre =
+        contrato.tipo_contrato?.nombre ??
+        contrato.tipo_contrato?.descripcion ??
+        (typeof contrato.tipo_contrato === "string"
+            ? contrato.tipo_contrato
+            : null) ??
+        contrato.tipoContrato?.nombre ??
+        contrato.tipoContrato?.descripcion ??
+        contrato.tipoContrato ??
+        datos?.contextoContractual?.current?.contrato?.tipo_contrato ??
+        datos?.contextoContractual?.vigente?.contrato?.tipo_contrato ??
+        "";
 
-            variables.DISTRIBUCION_HORARIA =
-                distribucionHoraria.trim();
+    // No exponer el identificador como si fuera el nombre del tipo.
+    if (nombre) return nombre;
 
-        } else if (Array.isArray(distribucionHoraria)) {
-
-            variables.DISTRIBUCION_HORARIA =
-                distribucionHoraria
-                    .map(item => item?.texto?.trim())
-                    .filter(Boolean)
-                    .join("\n");
-
-        } else {
-
-            variables.DISTRIBUCION_HORARIA = "";
-
-        }
-
-    } else {
-
-        variables.DISTRIBUCION_HORARIA =
-            construirDistribucionHoraria(
-                distribucionHoraria
-            );
-
+    if (typeof valorActual === "string" && !/^\d+$/.test(valorActual)) {
+        return valorActual;
     }
 
+    return "";
+}
 
-    // 5. Sueldo en letras.
-    variables.SUELDO_TEXTO =
-        numeroALetras(variables.SUELDO);
+function construirVariablesSistema(datos, variables) {
+    const fechaActual =
+        datos?.sistema?.fechaActual ??
+        datos?.fechaActual ??
+        obtenerFechaChile();
+
+    const partes = obtenerPartesFecha(fechaActual);
+
+    variables.FECHA_ACTUAL = fechaActual;
+
+    if (partes) {
+        variables.DIA_ACTUAL = String(partes.dia);
+        variables.MES_ACTUAL = MESES_MAYUSCULA[partes.mes - 1];
+        variables.ANIO_ACTUAL = String(partes.anio);
+    } else {
+        variables.DIA_ACTUAL = "";
+        variables.MES_ACTUAL = "";
+        variables.ANIO_ACTUAL = "";
+    }
+
+    variables.FECHA_ACTUAL_TEXTO = formatearFechaTexto(fechaActual);
+
+    if (datos?.usuarioGenerador !== undefined) {
+        variables.USUARIO_GENERADOR = datos.usuarioGenerador ?? "";
+    } else if (datos?.sistema?.usuarioGenerador !== undefined) {
+        variables.USUARIO_GENERADOR = datos.sistema.usuarioGenerador ?? "";
+    }
+}
 
 
-    
-    // 6. Variables contextuales.
-    Object.assign(
-        variables,
-        construirVariablesContextuales(datos)
+/* =========================================================
+   CONSTRUIR VARIABLES DOCUMENTALES
+========================================================= */
+
+export function construirVariables(datos = {}) {
+    const variables = {};
+
+    // 1. Variables directas: las rutas raíz del contexto documental
+    // representan las condiciones vigentes cuando se usa el Context Engine.
+    Object.entries(DOCUMENT_VARIABLE_MAP).forEach(([variable, ruta]) => {
+        variables[variable] = obtenerValorRuta(datos, ruta) ?? "";
+    });
+
+    // 2. Valores calculados y reglas de compatibilidad.
+    variables.TRABAJADOR = obtenerNombreCompleto(datos.trabajador);
+
+    // El tipo de contrato debe ser un nombre legible, nunca un ID.
+    variables.TIPO_CONTRATO = resolverTipoContrato(
+        datos,
+        variables.TIPO_CONTRATO
     );
-    
-    
-    // 7. Representación documental de fecha indefinida.
-    // El dato contractual sigue siendo null.
-    // Solo se modifica el texto que recibe la plantilla.
-    
-    const contratoNuevo =
-        datos?.contextoContractual?.nuevo?.contrato;
-    
+
+    construirVariablesSistema(datos, variables);
+
+    // 3. Variables contextuales históricas y propuestas.
+    Object.assign(variables, construirVariablesContextuales(datos));
+
+    // 4. Datos especiales del documento.
+    const fechaVigencia = obtenerFechaVigencia(datos);
+    variables.FECHA_VIGENCIA_TEXTO = formatearFechaTexto(fechaVigencia);
+
+    const tipoDocumento = obtenerTipoDocumento(datos);
+    const distribucionHoraria = datos?.contrato?.distribucion_horaria;
+
+    if (tipoDocumento === "ANEXO") {
+        variables.DISTRIBUCION_HORARIA =
+            normalizarDistribucionAnexo(distribucionHoraria);
+    } else {
+        variables.DISTRIBUCION_HORARIA =
+            construirDistribucionHoraria(distribucionHoraria);
+    }
+
+    // 5. Las variables derivadas se generan desde la metadata del catálogo.
+    // Esto incluye fechas y montos de contextos ORIGINAL, PREVIOUS y NEW.
+    generarVariablesDerivadas(variables);
+
+    // 6. Representación documental de fecha indefinida.
+    // No se modifica el valor contractual original (null).
+    const contratoNuevo = datos?.contextoContractual?.nuevo?.contrato;
+
     if (
         tipoDocumento === "ANEXO" &&
         contratoNuevo &&
@@ -679,161 +522,92 @@ export function construirVariables(datos = {}) {
         !contratoNuevo.requiere_fecha_termino &&
         !contratoNuevo.requiere_condicion_termino
     ) {
-        variables.FECHA_TERMINO_NUEVA =
-            "Sin fecha de término";
+        variables.FECHA_TERMINO_NUEVA = "Sin fecha de término";
+        variables.FECHA_TERMINO_NUEVA_TEXTO = "Sin fecha de término";
     }
-    
-    return variables;
 
+    // 7. Garantizar que las variables declaradas en el catálogo existan.
+    // No se reemplazan valores ya resueltos ni se inventan datos ausentes.
+    for (const nombre of DOCUMENT_VARIABLE_SET) {
+        if (!Object.prototype.hasOwnProperty.call(variables, nombre)) {
+            variables[nombre] = "";
+        }
+    }
+
+    return variables;
 }
 
 
+/* =========================================================
+   OBTENER VARIABLES UTILIZADAS EN UNA PLANTILLA
+========================================================= */
 
-/*
-=========================================
-OBTENER VARIABLES UTILIZADAS
-EN UNA PLANTILLA
-=========================================
-*/
+export function obtenerVariablesPlantilla(contenido) {
+    if (!contenido) return [];
 
-export function obtenerVariablesPlantilla(
-    contenido
-) {
+    const matches = contenido.match(/{{(.*?)}}/g);
 
-    if (!contenido)
-        return [];
-
-    const matches =
-        contenido.match(
-            /{{(.*?)}}/g
-        );
-
-    if (!matches)
-        return [];
+    if (!matches) return [];
 
     return [
-
         ...new Set(
-
-            matches.map(
-
-                item =>
-                    item
-                        .replace(
-                            "{{",
-                            ""
-                        )
-                        .replace(
-                            "}}",
-                            ""
-                        )
-                        .trim()
-
+            matches.map(item =>
+                item
+                    .replace("{{", "")
+                    .replace("}}", "")
+                    .trim()
             )
-
         )
-
     ];
-
 }
 
 
+/* =========================================================
+   REEMPLAZAR VARIABLES
+========================================================= */
 
-/*
-=========================================
-REEMPLAZAR VARIABLES
-=========================================
-*/
+export function reemplazarVariables(contenido, variables = {}) {
+    if (!contenido) return "";
 
-export function reemplazarVariables(
-    contenido,
-    variables
-) {
+    let resultado = contenido;
 
-    if (!contenido)
-        return "";
+    Object.entries(variables).forEach(([variable, valor]) => {
+        // Escapar el nombre antes de incorporarlo a una expresión regular.
+        const variableEscapada = variable.replace(/[.*+?^${}()|[\]\\]/g, "\\$&");
+        const regex = new RegExp(`{{\\s*${variableEscapada}\\s*}}`, "g");
 
-    let resultado =
-        contenido;
-
-    Object
-        .entries(
-            variables
-        )
-        .forEach(
-
-            ([
-                variable,
-                valor
-            ]) => {
-
-                const regex =
-                    new RegExp(
-
-                        `{{\\s*${variable}\\s*}}`,
-
-                        "g"
-
-                    );
-
-                resultado =
-                    resultado.replace(
-                
-                        regex,
-                
-                        `<strong>${valor ?? ""}</strong>`
-                
-                    );
-
-            }
-
+        resultado = resultado.replace(
+            regex,
+            `<strong>${valor ?? ""}</strong>`
         );
+    });
 
     return resultado;
-
 }
 
 
+/* =========================================================
+   VALIDACIÓN DE PLANTILLAS
+========================================================= */
 
 export function validarPlantilla(contenido = "") {
-
-    const variables =
-        obtenerVariablesPlantilla(contenido);
-
+    const variables = obtenerVariablesPlantilla(contenido);
     const errores = [];
 
     variables.forEach(variable => {
-
         if (!DOCUMENT_VARIABLE_SET.has(variable)) {
-
             errores.push({
-
                 variable,
-
-                mensaje:
-                    `❌ {{${variable}}} no es una variable válida.`
-
+                mensaje: `❌ {{${variable}}} no es una variable válida.`
             });
-
         }
-
     });
 
     return {
-
         valido: errores.length === 0,
-
         variables,
-
         errores,
-
-        variablesInvalidas:
-            errores.map(error => error.variable),
-
+        variablesInvalidas: errores.map(error => error.variable),
         cantidadVariables: variables.length
-
     };
-
 }
-
-
