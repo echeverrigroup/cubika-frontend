@@ -3199,7 +3199,7 @@ function construirVariablesFiniquito(finiquito) {
             width:100%;
             border-collapse:collapse;
             border-spacing:0;
-            margin:4px;
+            margin:0;
             padding-top:4px;
             line-height:1.1;
         ">
