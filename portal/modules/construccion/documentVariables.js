@@ -143,6 +143,12 @@ export const DOCUMENT_VARIABLES = {
     FIRMAS: [
         "FIRMA_EMPLEADOR",
         "FIRMA_TRABAJADOR"
+    ],
+
+    CERTIFICADOS: [
+        "VALOR_PAGADO",
+        "VALOR_PAGADO_FORMATO",
+        "VALOR_PAGADO_TEXTO"
     ]
 };
 
@@ -673,6 +679,26 @@ definirVariables(DOCUMENT_VARIABLES.FINIQUITO, {
     }
 });
 metadata.CONCEPTOS_FINIQUITO.formato = "html";
+
+// ---------------------------------------------------------
+// CERTIFICADOS: datos propios del documento
+// ---------------------------------------------------------
+definirVariables(DOCUMENT_VARIABLES.CERTIFICADOS, {
+    categoria: "CERTIFICADOS",
+    contexto: "DOCUMENT",
+    documentos: ["CERTIFICADO"],
+    formato: "texto",
+    descripcion: {
+        VALOR_PAGADO: "Monto pagado que se certifica",
+        VALOR_PAGADO_FORMATO: "Monto pagado con separador de miles",
+        VALOR_PAGADO_TEXTO: "Monto pagado expresado en palabras"
+    }
+});
+
+metadata.VALOR_PAGADO.formato = "moneda";
+metadata.VALOR_PAGADO_FORMATO.derivadoDe = "VALOR_PAGADO";
+metadata.VALOR_PAGADO_FORMATO.formato = "moneda";
+metadata.VALOR_PAGADO_TEXTO.aliasDe = "VALOR_PAGADO";
 
 // ---------------------------------------------------------
 // FIRMAS: marcadores procesados por el flujo de firmas actual
