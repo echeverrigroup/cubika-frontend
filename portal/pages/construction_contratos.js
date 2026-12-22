@@ -3168,6 +3168,7 @@ function construirVariablesFiniquito(finiquito) {
             <tr>
                 <td style="
                     padding:1px 0;
+                    margin-bottom:5px;
                     line-height:1.5;
                     text-align:left;
                     white-space:nowrap;
@@ -3178,6 +3179,7 @@ function construirVariablesFiniquito(finiquito) {
     
                 <td style="
                     padding:1px 0;
+                    margin-bottom:5px;
                     line-height:1.5;
                     text-align:right;
                     white-space:nowrap;
@@ -3200,7 +3202,7 @@ function construirVariablesFiniquito(finiquito) {
             border-collapse:collapse;
             border-spacing:0;
             margin:0;
-            padding-top:8px;
+            padding-top:4px;
             line-height:1.1;
         ">
             <tbody>
@@ -3213,6 +3215,7 @@ function construirVariablesFiniquito(finiquito) {
                         font-weight:bold;
                         text-align:left;
                         white-space:nowrap;
+                        font-size:14px;
                         line-height:1.1;
                     ">
                         TOTAL FINIQUITO
@@ -3224,6 +3227,7 @@ function construirVariablesFiniquito(finiquito) {
                         text-align:right;
                         white-space:nowrap;
                         font-weight:bold;
+                        font-size:14px;
                         line-height:1.1;
                     ">
                         ${formatoPesos.format(total)}
@@ -3544,13 +3548,14 @@ async function abrirModalFiniquito(contratoId) {
                                 Texto adicional del finiquito
                             </label>
                     
-                            <textarea
+                            <input
                                 id="textoLibreFiniquito"
                                 class="cubika-input"
-                                rows="4"
+                            
                                 placeholder="Ingresa aquí el texto adicional que deseas incorporar al documento..."
-                                style="width:100%; resize:vertical;"
-                            ></textarea>
+                        
+                            >
+                            
                         </div>
                     
                     </section>
