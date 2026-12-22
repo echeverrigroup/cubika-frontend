@@ -1,4 +1,4 @@
-import { evolucionContractualService } from "../../service/evolucionContractualService.js";
+import { evolucionContractualService } from "../../services/evolucionContractualService.js";
 
 const TIPOS_DOCUMENTO_VALIDOS = new Set([
     "CONTRATO",
