@@ -3167,8 +3167,8 @@ function construirVariablesFiniquito(finiquito) {
         return `
             <tr>
                 <td style="
-                    padding:1px 0 1px 0 !important;
-                    padding-left:0 !important;
+                    padding:1px 0 !important;
+                    
                     line-height:1.1;
                     vertical-align:top;
                     text-align:left !important;
