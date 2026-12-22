@@ -1357,8 +1357,6 @@ async function abrirModalContratoFirmado(contratoId) {
     const btnGuardar = modal.querySelector("[data-guardar-pdf]");
     const btnDescargar = modal.querySelector("[data-descargar-pdf]");
 
-    btnDescargar.disabled = !rutaPdfFirmado;
-
     const visor = modal.querySelector("[data-pdf-visor]");
     const mensajeVacio = modal.querySelector("[data-pdf-vacio]");
     const estadoOperacion = modal.querySelector("[data-estado-operacion]");
