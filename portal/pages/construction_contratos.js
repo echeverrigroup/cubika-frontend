@@ -3168,8 +3168,8 @@ function construirVariablesFiniquito(finiquito) {
             <tr>
                 <td style="
                     padding:1px 0;
-                    line-height:1.1;
-                    text-align:right;
+                    line-height:1.5;
+                    text-align:left;
                     white-space:nowrap;
                     vertical-align:top;
                 ">
@@ -3178,7 +3178,7 @@ function construirVariablesFiniquito(finiquito) {
     
                 <td style="
                     padding:1px 0;
-                    line-height:1.1;
+                    line-height:1.5;
                     text-align:right;
                     white-space:nowrap;
                     vertical-align:top;
@@ -3211,6 +3211,7 @@ function construirVariablesFiniquito(finiquito) {
                         padding-top:5px;
                         border-top:1px solid #777;
                         font-weight:bold;
+                        text-align:left;
                         line-height:1.1;
                     ">
                         TOTAL FINIQUITO
