@@ -1310,33 +1310,35 @@ async function abrirModalContratoFirmado(contratoId) {
                     data-input-pdf-firmado
                     hidden
                 >
-
+            
                 <button
                     type="button"
                     class="btn-detalle-historial"
                     data-seleccionar-pdf
+                    hidden
                 >
-                    Seleccionar PDF
+                    Cargar PDF
                 </button>
-
-                <button
-                    type="button"
-                    class="btn-cubika-green"
-                    data-guardar-pdf
-                    disabled
-                >
-                    Guardar PDF firmado
-                </button>
-
+            
                 <button
                     type="button"
                     class="btn-detalle-historial"
                     data-descargar-pdf
-                    disabled
+                    hidden
                 >
                     Descargar PDF
                 </button>
-
+            
+                <button
+                    type="button"
+                    class="btn-cubika-green"
+                    data-guardar-pdf
+                    hidden
+                    disabled
+                >
+                    Guardar documento
+                </button>
+            
                 <button
                     type="button"
                     class="btn-detalle-cerrar"
@@ -1344,290 +1346,361 @@ async function abrirModalContratoFirmado(contratoId) {
                 >
                     Cerrar
                 </button>
-
+            
             </div>
-
         </div>
     `;
 
     document.body.appendChild(modal);
 
-    const input = modal.querySelector("[data-input-pdf-firmado]");
-    const btnSeleccionar = modal.querySelector("[data-seleccionar-pdf]");
-    const btnGuardar = modal.querySelector("[data-guardar-pdf]");
-    const btnDescargar = modal.querySelector("[data-descargar-pdf]");
+    
+const input = modal.querySelector("[data-input-pdf-firmado]");
 
-    const visor = modal.querySelector("[data-pdf-visor]");
-    const mensajeVacio = modal.querySelector("[data-pdf-vacio]");
-    const estadoOperacion = modal.querySelector("[data-estado-operacion]");
+const btnSeleccionar =
+    modal.querySelector("[data-seleccionar-pdf]");
 
-    const numeroContrato = modal.querySelector("[data-numero-contrato]");
+const btnGuardar =
+    modal.querySelector("[data-guardar-pdf]");
 
-    numeroContrato.textContent =
-        contrato.numero_contrato
-            ? `N.º ${contrato.numero_contrato}`
-            : "Contrato sin número";
+const btnDescargar =
+    modal.querySelector("[data-descargar-pdf]");
 
-    let archivoSeleccionado = null;
+const visor = modal.querySelector("[data-pdf-visor]");
 
-    let rutaPdfFirmado = contrato.pdf_firmado_path ?? null;
+const mensajeVacio =
+    modal.querySelector("[data-pdf-vacio]");
 
-    let urlFirmadaActual = null;
+const estadoOperacion =
+    modal.querySelector("[data-estado-operacion]");
 
-    const rutaEsperada =
-        `${contrato.empresa_id}/${contrato.worker_id}/${contrato.id}/contrato_firmado.pdf`;
+const numeroContrato =
+    modal.querySelector("[data-numero-contrato]");
 
-    function mostrarEstado(mensaje, error = false) {
-        estadoOperacion.textContent = mensaje;
-        estadoOperacion.classList.toggle(
-            "error",
-            error
-        );
+numeroContrato.textContent =
+    contrato.numero_contrato
+        ? `N.º ${contrato.numero_contrato}`
+        : "Contrato sin número";
+
+let archivoSeleccionado = null;
+let rutaPdfFirmado = contrato.pdf_firmado_path ?? null;
+let urlFirmadaActual = null;
+let modoEdicion = false;
+
+const rutaEsperada =
+    `${contrato.empresa_id}/${contrato.worker_id}/${contrato.id}/contrato_firmado.pdf`;
+
+function mostrarEstado(mensaje, error = false) {
+    estadoOperacion.textContent = mensaje;
+    estadoOperacion.classList.toggle("error", error);
+}
+
+// Estado: documento inexistente.
+function mostrarEstadoSinPDF() {
+
+    visor.hidden = true;
+    visor.removeAttribute("src");
+
+    mensajeVacio.hidden = false;
+
+    btnSeleccionar.hidden = false;
+    btnSeleccionar.textContent = "Cargar PDF";
+
+    btnDescargar.hidden = true;
+    btnGuardar.hidden = true;
+
+    btnGuardar.disabled = true;
+}
+
+// Estado: documento existente.
+function mostrarEstadoPDF(url) {
+
+    visor.src = url;
+    visor.hidden = false;
+
+    mensajeVacio.hidden = true;
+
+    btnSeleccionar.hidden = false;
+    btnSeleccionar.textContent = "Editar";
+
+    btnDescargar.hidden = false;
+
+    btnGuardar.hidden = true;
+    btnGuardar.disabled = true;
+}
+
+// Estado: edición.
+function mostrarEstadoEdicion() {
+
+    btnSeleccionar.hidden = true;
+    btnDescargar.hidden = true;
+
+    btnGuardar.hidden = false;
+    btnGuardar.disabled = !archivoSeleccionado;
+
+    btnGuardar.textContent = "Guardar documento";
+}
+
+// Recuperar documento existente.
+async function cargarPDFFirmado() {
+
+    if (!rutaPdfFirmado) {
+        mostrarEstadoSinPDF();
+        return;
     }
 
-    function mostrarVisor(url) {
-        visor.src = url;
-        visor.hidden = false;
-        mensajeVacio.hidden = true;
+    try {
+
+        const url = await storageService
+            .createSignedUrlContratoFirmado(rutaPdfFirmado);
+
+        urlFirmadaActual = url;
+
+        mostrarEstadoPDF(url);
+
+    } catch (error) {
+
+        console.error(
+            "Error al recuperar el contrato firmado:",
+            error
+        );
+
+        // Existe una ruta registrada, pero no se pudo visualizar.
+        visor.hidden = true;
+        visor.removeAttribute("src");
+
+        mensajeVacio.hidden = false;
+
+        mensajeVacio.querySelector("p").textContent =
+            "No fue posible visualizar el documento registrado.";
+
+        btnSeleccionar.hidden = false;
+        btnSeleccionar.textContent = "Editar";
+
+        btnDescargar.hidden = false;
+        btnGuardar.hidden = true;
+
+        mostrarEstado(
+            "No fue posible recuperar el PDF firmado.",
+            true
+        );
+    }
+}
+
+// Carga inicial.
+await cargarPDFFirmado();
+
+// Cargar o editar.
+btnSeleccionar.addEventListener("click", () => {
+
+    modoEdicion = true;
+
+    archivoSeleccionado = null;
+
+    input.value = "";
+
+    mostrarEstadoEdicion();
+
+    mostrarEstado(
+        rutaPdfFirmado
+            ? "Selecciona el nuevo PDF que reemplazará al documento actual."
+            : "Selecciona el PDF firmado que deseas cargar."
+    );
+
+    input.click();
+});
+
+// Selección del archivo.
+input.addEventListener("change", () => {
+
+    const archivo = input.files?.[0];
+
+    if (!archivo) return;
+
+    const esPDF =
+        archivo.type === "application/pdf" ||
+        archivo.name.toLowerCase().endsWith(".pdf");
+
+    if (!esPDF || archivo.size === 0) {
+
+        archivoSeleccionado = null;
+
+        input.value = "";
+
+        mostrarEstadoEdicion();
+
+        mostrarEstado(
+            "Debes seleccionar un archivo PDF válido.",
+            true
+        );
+
+        return;
+    }
+
+    archivoSeleccionado = archivo;
+
+    mostrarEstadoEdicion();
+
+    mostrarEstado(
+        `Documento seleccionado: ${archivo.name}`
+    );
+});
+
+// Si el usuario cancela el selector de archivos.
+input.addEventListener("cancel", () => {
+
+    if (!modoEdicion) return;
+
+    modoEdicion = false;
+    archivoSeleccionado = null;
+
+    if (rutaPdfFirmado) {
+
+        mostrarEstadoPDF(urlFirmadaActual);
+
+    } else {
+
+        mostrarEstadoSinPDF();
+    }
+
+    mostrarEstado("");
+});
+
+// Guardar o reemplazar documento.
+btnGuardar.addEventListener("click", async () => {
+
+    if (!archivoSeleccionado) return;
+
+    btnGuardar.disabled = true;
+
+    mostrarEstado("Guardando contrato firmado...");
+
+    try {
+
+        const resultado = await storageService.uploadContratoFirmado({
+            empresaId: contrato.empresa_id,
+            workerId: contrato.worker_id,
+            contratoId: contrato.id,
+            archivo: archivoSeleccionado
+        });
+
+        const nuevaRuta = resultado.path;
+
+        if (nuevaRuta !== rutaEsperada) {
+            throw new Error(
+                "La ruta devuelta por Storage no corresponde al contrato."
+            );
+        }
+
+        // Registrar la ruta mediante la RPC segura.
+        await contratosGeneradosService.actualizarPdfFirmadoContrato(
+            contrato.id,
+            nuevaRuta
+        );
+
+        // Actualizar estado local.
+        contrato.pdf_firmado_path = nuevaRuta;
+
+        rutaPdfFirmado = nuevaRuta;
+
+        archivoSeleccionado = null;
+        modoEdicion = false;
+
+        input.value = "";
+
+        // Recuperar URL firmada nueva.
+        const nuevaUrl = await storageService
+            .createSignedUrlContratoFirmado(nuevaRuta);
+
+        urlFirmadaActual = nuevaUrl;
+
+        mostrarEstadoPDF(nuevaUrl);
+
+        mostrarEstado(
+            "Contrato firmado guardado correctamente."
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Error al guardar el contrato firmado:",
+            error
+        );
+
+        mostrarEstado(
+            error.message ||
+            "No fue posible guardar el contrato firmado.",
+            true
+        );
+
+        // Si el archivo ya fue seleccionado,
+        // permitir reintentar el guardado.
+        btnGuardar.disabled = !archivoSeleccionado;
+
+    }
+});
+
+// Descargar documento.
+btnDescargar.addEventListener("click", async () => {
+
+    if (!rutaPdfFirmado) return;
+
+    btnDescargar.disabled = true;
+
+    try {
+
+        const url = await storageService
+            .createSignedUrlContratoFirmado(rutaPdfFirmado);
+
+        const response = await fetch(url);
+
+        if (!response.ok) {
+            throw new Error(
+                "No fue posible recuperar el PDF."
+            );
+        }
+
+        const blob = await response.blob();
+
+        if (!blob.size) {
+            throw new Error("El PDF está vacío.");
+        }
+
+        const urlTemporal = URL.createObjectURL(blob);
+
+        const enlace = document.createElement("a");
+
+        enlace.href = urlTemporal;
+
+        enlace.download =
+            `contrato-firmado-${contrato.numero_contrato ?? contrato.id}.pdf`;
+
+        document.body.appendChild(enlace);
+
+        enlace.click();
+
+        enlace.remove();
+
+        setTimeout(() => {
+            URL.revokeObjectURL(urlTemporal);
+        }, 1000);
+
+    } catch (error) {
+
+        console.error(
+            "Error al descargar el contrato firmado:",
+            error
+        );
+
+        mostrarEstado(
+            "No fue posible descargar el contrato firmado.",
+            true
+        );
+
+    } finally {
 
         btnDescargar.disabled = false;
     }
-
-    
-    function mostrarSinPDF(mensaje = null) {
-        visor.hidden = true;
-        visor.removeAttribute("src");
-    
-        mensajeVacio.hidden = false;
-    
-        if (mensaje) {
-            mensajeVacio.querySelector("p").textContent = mensaje;
-        }
-    
-        btnDescargar.disabled = true;
-    }
-    
-
-    async function cargarPDFFirmado() {
-
-        if (!rutaPdfFirmado) {
-            mostrarSinPDF();
-            return;
-        }
-
-        try {
-
-            const url = await storageService
-                .createSignedUrlContratoFirmado(rutaPdfFirmado);
-
-            urlFirmadaActual = url;
-
-            mostrarVisor(url);
-
-        } catch (error) {
-
-            console.error(
-                "Error al recuperar el contrato firmado:",
-                error
-            );
-
-            mostrarSinPDF(
-                "No fue posible recuperar el PDF firmado. Puedes seleccionar otro archivo para reemplazarlo."
-            );
-
-            mostrarEstado(
-                "No fue posible visualizar el documento registrado.",
-                true
-            );
-        }
-    }
-
-    // Cargar el documento existente, si corresponde.
-    await cargarPDFFirmado();
-
-    // Seleccionar archivo.
-    btnSeleccionar.addEventListener("click", () => {
-        input.click();
-    });
-
-    input.addEventListener("change", () => {
-
-        const archivo = input.files?.[0];
-
-        if (!archivo) {
-            archivoSeleccionado = null;
-            btnGuardar.disabled = true;
-            return;
-        }
-
-        const esPDF =
-            archivo.type === "application/pdf" ||
-            archivo.name.toLowerCase().endsWith(".pdf");
-
-        if (!esPDF || archivo.size === 0) {
-
-            archivoSeleccionado = null;
-            input.value = "";
-
-            btnGuardar.disabled = true;
-
-            mostrarEstado(
-                "Debes seleccionar un archivo PDF válido.",
-                true
-            );
-
-            return;
-        }
-
-        archivoSeleccionado = archivo;
-
-        btnGuardar.disabled = false;
-
-        mostrarEstado(
-            `Archivo seleccionado: ${archivo.name}`
-        );
-
-        btnGuardar.textContent =
-            rutaPdfFirmado
-                ? "Reemplazar PDF firmado"
-                : "Guardar PDF firmado";
-    });
-
-    // Subir o reemplazar el PDF.
-    btnGuardar.addEventListener("click", async () => {
-
-        if (!archivoSeleccionado) return;
-
-        btnGuardar.disabled = true;
-        btnSeleccionar.disabled = true;
-
-        mostrarEstado("Subiendo contrato firmado...");
-
-        try {
-
-            const resultado = await storageService.uploadContratoFirmado({
-                empresaId: contrato.empresa_id,
-                workerId: contrato.worker_id,
-                contratoId: contrato.id,
-                archivo: archivoSeleccionado
-            });
-
-            const nuevaRuta = resultado.path;
-
-            if (nuevaRuta !== rutaEsperada) {
-                throw new Error(
-                    "La ruta devuelta por Storage no corresponde al contrato."
-                );
-            }
-
-            // Persistir la ruta mediante la RPC segura.
-            await contratosGeneradosService.actualizarPdfFirmadoContrato(
-                contrato.id,
-                nuevaRuta
-            );
-
-            // Actualizar el registro en memoria.
-            contrato.pdf_firmado_path = nuevaRuta;
-
-            rutaPdfFirmado = nuevaRuta;
-
-            archivoSeleccionado = null;
-            input.value = "";
-
-            // Recuperar una URL firmada nueva.
-            const nuevaUrl = await storageService
-                .createSignedUrlContratoFirmado(nuevaRuta);
-
-            urlFirmadaActual = nuevaUrl;
-
-            mostrarVisor(nuevaUrl);
-
-            btnGuardar.textContent = "Guardar PDF firmado";
-
-            mostrarEstado(
-                "Contrato firmado guardado correctamente."
-            );
-
-        } catch (error) {
-
-            console.error(
-                "Error al guardar el contrato firmado:",
-                error
-            );
-
-            mostrarEstado(
-                error.message ||
-                "No fue posible guardar el contrato firmado.",
-                true
-            );
-
-        } finally {
-
-            btnGuardar.disabled = !archivoSeleccionado;
-            btnSeleccionar.disabled = false;
-        }
-    });
-
-    // Descargar el documento.
-    btnDescargar.addEventListener("click", async () => {
-
-        if (!rutaPdfFirmado) return;
-
-        btnDescargar.disabled = true;
-
-        try {
-
-            const url = await storageService
-                .createSignedUrlContratoFirmado(rutaPdfFirmado);
-
-            const response = await fetch(url);
-
-            if (!response.ok) {
-                throw new Error(
-                    "No fue posible recuperar el PDF."
-                );
-            }
-
-            const blob = await response.blob();
-
-            if (!blob.size) {
-                throw new Error("El PDF está vacío.");
-            }
-
-            const urlTemporal = URL.createObjectURL(blob);
-
-            const enlace = document.createElement("a");
-
-            enlace.href = urlTemporal;
-
-            enlace.download =
-                `contrato-firmado-${contrato.numero_contrato ?? contrato.id}.pdf`;
-
-            document.body.appendChild(enlace);
-            enlace.click();
-            enlace.remove();
-
-            setTimeout(() => {
-                URL.revokeObjectURL(urlTemporal);
-            }, 1000);
-
-        } catch (error) {
-
-            console.error(
-                "Error al descargar el contrato firmado:",
-                error
-            );
-
-            mostrarEstado(
-                "No fue posible descargar el contrato firmado.",
-                true
-            );
-
-        } finally {
-
-            btnDescargar.disabled = false;
-        }
-    });
+});
 
     // Cerrar modal.
     const cerrar = () => {
