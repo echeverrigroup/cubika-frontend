@@ -3140,7 +3140,7 @@ function construirVariablesFiniquito(finiquito) {
     }
 
     const causalHtml = escaparHtml(
-        partesCausal.join("-")
+        partesCausal.join(" • ")
     );
 
     // 2. Construir los renglones económicos.
