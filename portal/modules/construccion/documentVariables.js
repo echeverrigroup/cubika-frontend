@@ -1,9 +1,13 @@
 /**
  * Catálogo maestro de variables documentales de Cubika.
  *
- * DOCUMENT_VARIABLES conserva la estructura histórica de categorías y arreglos
- * de strings para mantener compatibilidad con los consumidores existentes.
- * DOCUMENT_VARIABLE_METADATA agrega contexto, compatibilidad y formato.
+ * DOCUMENT_VARIABLES conserva la estructura histórica de categorías y
+ * arreglos de strings para mantener compatibilidad con los consumidores.
+ * DOCUMENT_VARIABLE_METADATA define contexto, disponibilidad y formato.
+ *
+ * Los formatos "fecha" y "moneda" permiten que documentEngine genere
+ * automáticamente sus equivalentes *_TEXTO. Los equivalentes textuales se
+ * declaran también en el catálogo para que estén disponibles en el editor.
  */
 
 export const DOCUMENT_VARIABLES = {
@@ -54,14 +58,12 @@ export const DOCUMENT_VARIABLES = {
         "NUMERO_CUENTA"
     ],
 
-    
     CONSTRUCTORA: [
         "CONSTRUCTORA_ORIGINAL",
         "CONSTRUCTORA_ANTERIOR",
         "CONSTRUCTORA_NUEVA"
     ],
 
-    
     OBRA: [
         "OBRA",
         "DESCRIPCION_OBRA",
@@ -69,34 +71,40 @@ export const DOCUMENT_VARIABLES = {
         "COMUNA_OBRA",
         "REGION_OBRA",
         "FECHA_INICIO_OBRA",
+        "FECHA_INICIO_OBRA_TEXTO",
         "FECHA_TERMINO_OBRA",
+        "FECHA_TERMINO_OBRA_TEXTO",
         "OBRA_ORIGINAL",
         "OBRA_ANTERIOR",
         "OBRA_NUEVA",
-
         "CAUSAL_TERMINO_ASIGNACION"
     ],
 
     CARGO: [
         "CARGO",
         "DESCRIPCION_CARGO",
+        "CARGO_ORIGINAL",
         "CARGO_ANTERIOR",
-        "CARGO_NUEVO",
-        "CARGO_ORIGINAL"
+        "CARGO_NUEVO"
     ],
 
     CONTRATO: [
         "NUMERO_CONTRATO",
         "TIPO_CONTRATO",
+        "FECHA_INICIO",
         "FECHA_INICIO_TEXTO",
         "FECHA_VIGENCIA_TEXTO",
+        "FECHA_TERMINO",
         "FECHA_TERMINO_TEXTO",
         "SUELDO",
         "SUELDO_FORMATO",
         "SUELDO_TEXTO",
         "SUELDO_ORIGINAL",
+        "SUELDO_ORIGINAL_TEXTO",
         "SUELDO_ANTERIOR",
+        "SUELDO_ANTERIOR_TEXTO",
         "SUELDO_NUEVO",
+        "SUELDO_NUEVO_TEXTO",
         "JORNADA",
         "JORNADA_ORIGINAL",
         "JORNADA_ANTERIOR",
@@ -106,21 +114,20 @@ export const DOCUMENT_VARIABLES = {
         "DISTRIBUCION_HORARIA_ANTERIOR",
         "DISTRIBUCION_HORARIA_NUEVA",
         "FECHA_TERMINO_ORIGINAL",
+        "FECHA_TERMINO_ORIGINAL_TEXTO",
         "FECHA_TERMINO_ANTERIOR",
+        "FECHA_TERMINO_ANTERIOR_TEXTO",
         "FECHA_TERMINO_NUEVA",
-        
+        "FECHA_TERMINO_NUEVA_TEXTO",
         "TIPO_CONTRATO_ORIGINAL",
         "TIPO_CONTRATO_ANTERIOR",
         "TIPO_CONTRATO_NUEVO",
-        
         "CONDICION_TERMINO_ORIGINAL",
         "CONDICION_TERMINO_ANTERIOR",
         "CONDICION_TERMINO_NUEVA",
-        
         "CAUSAL_TERMINO",
         "OBSERVACIONES"
     ],
-    
 
     FINIQUITO: [
         "CAUSAL_FINIQUITO",
@@ -128,7 +135,6 @@ export const DOCUMENT_VARIABLES = {
         "FINAL_FINIQUITO",
         "TEXTO_LIBRE_FINIQUITO"
     ],
-
 
     FIRMAS: [
         "FIRMA_EMPLEADOR",
@@ -142,7 +148,6 @@ export const INTERNAL_DOCUMENT_VARIABLES = [
     "NUMERO_DOCUMENTO"
 ];
 
-const DOCUMENTOS_CONTRACTUALES = ["CONTRATO", "ANEXO"];
 const DOCUMENTOS_GENERALES = [
     "CONTRATO",
     "ANEXO",
@@ -150,6 +155,7 @@ const DOCUMENTOS_GENERALES = [
     "FINIQUITO",
     "CERTIFICADO"
 ];
+
 const MODALIDADES_ANEXO = [
     "TRASLADO",
     "CAMBIO_CARGO",
@@ -160,26 +166,39 @@ const MODALIDADES_ANEXO = [
 
 const metadata = {};
 
-function definirVariables(nombres, configuracion) {
+function definirVariables(nombres, configuracion = {}) {
     for (const nombre of nombres) {
         metadata[nombre] = {
             categoria: configuracion.categoria,
-            descripcion: configuracion.descripcion?.[nombre] ?? configuracion.descripcion ?? nombre,
+            descripcion:
+                configuracion.descripcion?.[nombre] ??
+                configuracion.descripcion ??
+                nombre,
             contexto: configuracion.contexto ?? "CURRENT",
-            documentos: [...(configuracion.documentos ?? DOCUMENTOS_GENERALES)],
-            modalidades: configuracion.modalidades ? [...configuracion.modalidades] : [],
+            documentos: [
+                ...(configuracion.documentos ?? DOCUMENTOS_GENERALES)
+            ],
+            modalidades: configuracion.modalidades
+                ? [...configuracion.modalidades]
+                : [],
             formato: configuracion.formato ?? "texto",
-            interna: false
+            interna: false,
+            ...(configuracion.aliasDe
+                ? { aliasDe: configuracion.aliasDe }
+                : {}),
+            ...(configuracion.derivadoDe
+                ? { derivadoDe: configuracion.derivadoDe }
+                : {})
         };
     }
 }
 
+// ---------------------------------------------------------
 // SISTEMA
-
+// ---------------------------------------------------------
 definirVariables(DOCUMENT_VARIABLES.SISTEMA, {
     categoria: "SISTEMA",
     contexto: "SYSTEM",
-    documentos: DOCUMENTOS_GENERALES,
     descripcion: {
         FECHA_ACTUAL: "Fecha actual de generación del documento",
         FECHA_ACTUAL_TEXTO: "Fecha actual expresada en palabras",
@@ -190,11 +209,15 @@ definirVariables(DOCUMENT_VARIABLES.SISTEMA, {
     }
 });
 
-// EMPRESA
+metadata.FECHA_ACTUAL.formato = "fecha";
+metadata.FECHA_ACTUAL_TEXTO.aliasDe = "FECHA_ACTUAL";
 
+// ---------------------------------------------------------
+// EMPRESA / ENTIDAD EMPLEADORA
+// ---------------------------------------------------------
 definirVariables(DOCUMENT_VARIABLES.EMPRESA, {
     categoria: "EMPRESA",
-    documentos: DOCUMENTOS_GENERALES,
+    contexto: "ENTITY",
     descripcion: {
         EMPRESA: "Nombre de la empresa empleadora",
         RUT_EMPRESA: "RUT de la empresa empleadora",
@@ -211,11 +234,16 @@ definirVariables(DOCUMENT_VARIABLES.EMPRESA, {
     }
 });
 
-// TRABAJADOR
+for (const nombre of ["RUT_EMPRESA", "RUT_REPRESENTANTE"]) {
+    metadata[nombre].formato = "identificador";
+}
 
+// ---------------------------------------------------------
+// TRABAJADOR
+// ---------------------------------------------------------
 definirVariables(DOCUMENT_VARIABLES.TRABAJADOR, {
     categoria: "TRABAJADOR",
-    documentos: DOCUMENTOS_GENERALES,
+    contexto: "ENTITY",
     descripcion: {
         TRABAJADOR: "Nombre completo del trabajador",
         NOMBRES: "Nombres del trabajador",
@@ -240,58 +268,17 @@ definirVariables(DOCUMENT_VARIABLES.TRABAJADOR, {
     }
 });
 
-// OBRA: variables vigentes y variables históricas para anexos.
-definirVariables([
-    "OBRA",
-    "DESCRIPCION_OBRA",
-    "DIRECCION_OBRA",
-    "COMUNA_OBRA",
-    "REGION_OBRA",
-    "FECHA_INICIO_OBRA",
-    "FECHA_TERMINO_OBRA"
-], {
-    categoria: "OBRA",
-    documentos: DOCUMENTOS_GENERALES,
-    descripcion: {
-        OBRA: "Nombre de la obra correspondiente al contexto del documento",
-        DESCRIPCION_OBRA: "Descripción de la obra",
-        DIRECCION_OBRA: "Dirección de la obra",
-        COMUNA_OBRA: "Comuna donde se ubica la obra",
-        REGION_OBRA: "Región donde se ubica la obra",
-        FECHA_INICIO_OBRA: "Fecha de inicio de la obra",
-        FECHA_TERMINO_OBRA: "Fecha de término de la obra"
-    }
-});
+metadata.FECHA_NACIMIENTO.formato = "fecha";
+metadata.FECHA_NACIMIENTO_TEXTO.aliasDe = "FECHA_NACIMIENTO";
+metadata.RUT_TRABAJADOR.formato = "identificador";
+metadata.NUMERO_CUENTA.formato = "identificador";
 
-definirVariables(["OBRA_ORIGINAL"], {
-    categoria: "OBRA",
-    contexto: "CONTRACT_ORIGINAL",
-    documentos: ["ANEXO"],
-    modalidades: ["TRASLADO"],
-    descripcion: "Obra asignada en el contrato madre"
-});
-
-definirVariables(["OBRA_ANTERIOR"], {
-    categoria: "OBRA",
-    contexto: "PREVIOUS",
-    documentos: ["ANEXO"],
-    modalidades: ["TRASLADO"],
-    descripcion: "Obra vigente inmediatamente antes del anexo"
-});
-
-definirVariables(["OBRA_NUEVA"], {
-    categoria: "OBRA",
-    contexto: "NEW",
-    documentos: ["ANEXO"],
-    modalidades: ["TRASLADO"],
-    descripcion: "Nueva obra establecida mediante el anexo"
-});
-
-
-// CONSTRUCTORA: original, anterior y nueva.
+// ---------------------------------------------------------
+// CONSTRUCTORA: condiciones originales y evolutivas
+// ---------------------------------------------------------
 definirVariables(["CONSTRUCTORA_ORIGINAL"], {
     categoria: "CONSTRUCTORA",
-    contexto: "CONTRACT_ORIGINAL",
+    contexto: "ORIGINAL",
     documentos: ["ANEXO"],
     modalidades: ["TRASLADO"],
     descripcion: "Constructora correspondiente a la obra del contrato madre"
@@ -313,35 +300,87 @@ definirVariables(["CONSTRUCTORA_NUEVA"], {
     descripcion: "Constructora correspondiente a la nueva obra establecida mediante el anexo"
 });
 
-
-// CAUSAL DE TÉRMINO DE ASIGNACIÓN A OBRA.
-// Variable exclusiva de anexos de modalidad TRASLADO.
-
-definirVariables(["CAUSAL_TERMINO_ASIGNACION"], {
-    categoria: "CONTRATO",
+// ---------------------------------------------------------
+// OBRA: contexto vigente y condiciones históricas
+// ---------------------------------------------------------
+definirVariables([
+    "OBRA",
+    "DESCRIPCION_OBRA",
+    "DIRECCION_OBRA",
+    "COMUNA_OBRA",
+    "REGION_OBRA",
+    "FECHA_INICIO_OBRA",
+    "FECHA_INICIO_OBRA_TEXTO",
+    "FECHA_TERMINO_OBRA",
+    "FECHA_TERMINO_OBRA_TEXTO"
+], {
+    categoria: "OBRA",
     contexto: "CURRENT",
+    descripcion: {
+        OBRA: "Nombre de la obra correspondiente al contexto vigente del documento",
+        DESCRIPCION_OBRA: "Descripción de la obra",
+        DIRECCION_OBRA: "Dirección de la obra",
+        COMUNA_OBRA: "Comuna donde se ubica la obra",
+        REGION_OBRA: "Región donde se ubica la obra",
+        FECHA_INICIO_OBRA: "Fecha de inicio de la obra",
+        FECHA_INICIO_OBRA_TEXTO: "Fecha de inicio de la obra expresada en palabras",
+        FECHA_TERMINO_OBRA: "Fecha de término de la obra",
+        FECHA_TERMINO_OBRA_TEXTO: "Fecha de término de la obra expresada en palabras"
+    }
+});
+
+metadata.FECHA_INICIO_OBRA.formato = "fecha";
+metadata.FECHA_INICIO_OBRA_TEXTO.aliasDe = "FECHA_INICIO_OBRA";
+metadata.FECHA_TERMINO_OBRA.formato = "fecha";
+metadata.FECHA_TERMINO_OBRA_TEXTO.aliasDe = "FECHA_TERMINO_OBRA";
+
+definirVariables(["OBRA_ORIGINAL"], {
+    categoria: "OBRA",
+    contexto: "ORIGINAL",
     documentos: ["ANEXO"],
     modalidades: ["TRASLADO"],
-    formato: "texto",
+    descripcion: "Obra asignada en el contrato madre"
+});
+
+definirVariables(["OBRA_ANTERIOR"], {
+    categoria: "OBRA",
+    contexto: "PREVIOUS",
+    documentos: ["ANEXO"],
+    modalidades: ["TRASLADO"],
+    descripcion: "Obra vigente inmediatamente antes del anexo"
+});
+
+definirVariables(["OBRA_NUEVA"], {
+    categoria: "OBRA",
+    contexto: "NEW",
+    documentos: ["ANEXO"],
+    modalidades: ["TRASLADO"],
+    descripcion: "Nueva obra establecida mediante el anexo"
+});
+
+definirVariables(["CAUSAL_TERMINO_ASIGNACION"], {
+    categoria: "OBRA",
+    contexto: "DOCUMENT",
+    documentos: ["ANEXO"],
+    modalidades: ["TRASLADO"],
     descripcion: "Motivo del término de la asignación del trabajador a la obra anterior"
 });
 
-
-
-// CARGO
-
+// ---------------------------------------------------------
+// CARGO: contexto vigente y condiciones históricas
+// ---------------------------------------------------------
 definirVariables(["CARGO", "DESCRIPCION_CARGO"], {
     categoria: "CARGO",
-    documentos: DOCUMENTOS_GENERALES,
+    contexto: "CURRENT",
     descripcion: {
-        CARGO: "Cargo correspondiente al contexto del documento",
+        CARGO: "Cargo correspondiente al contexto vigente del documento",
         DESCRIPCION_CARGO: "Descripción del cargo"
     }
 });
 
 definirVariables(["CARGO_ORIGINAL"], {
     categoria: "CARGO",
-    contexto: "CONTRACT_ORIGINAL",
+    contexto: "ORIGINAL",
     documentos: ["ANEXO"],
     modalidades: ["CAMBIO_CARGO"],
     descripcion: "Cargo establecido en el contrato madre"
@@ -363,14 +402,16 @@ definirVariables(["CARGO_NUEVO"], {
     descripcion: "Nuevo cargo establecido mediante el anexo"
 });
 
-
-
-// CONTRATO: variables generales.
+// ---------------------------------------------------------
+// CONTRATO: variables generales del contexto vigente
+// ---------------------------------------------------------
 definirVariables([
     "NUMERO_CONTRATO",
     "TIPO_CONTRATO",
+    "FECHA_INICIO",
     "FECHA_INICIO_TEXTO",
     "FECHA_VIGENCIA_TEXTO",
+    "FECHA_TERMINO",
     "FECHA_TERMINO_TEXTO",
     "SUELDO",
     "SUELDO_FORMATO",
@@ -381,55 +422,83 @@ definirVariables([
     "OBSERVACIONES"
 ], {
     categoria: "CONTRATO",
-    documentos: DOCUMENTOS_CONTRACTUALES,
+    contexto: "CURRENT",
     descripcion: {
         NUMERO_CONTRATO: "Número del contrato madre asociado al documento",
-        TIPO_CONTRATO: "Tipo de contrato laboral",
+        TIPO_CONTRATO: "Tipo de contrato asociado al registro contractual; el contexto normalizado deberá proporcionar su nombre legible",
+        FECHA_INICIO: "Fecha de inicio del contrato",
         FECHA_INICIO_TEXTO: "Fecha de inicio del contrato expresada en palabras",
-        FECHA_VIGENCIA_TEXTO: "Fecha de vigencia expresada en palabras",
-        FECHA_TERMINO_TEXTO: "Fecha de término expresada en palabras",
-        SUELDO: "Sueldo correspondiente al contexto del documento",
+        FECHA_VIGENCIA_TEXTO: "Fecha de vigencia del documento expresada en palabras",
+        FECHA_TERMINO: "Fecha de término del contrato",
+        FECHA_TERMINO_TEXTO: "Fecha de término del contrato expresada en palabras",
+        SUELDO: "Sueldo correspondiente al contexto vigente del documento",
         SUELDO_FORMATO: "Sueldo con separador de miles",
         SUELDO_TEXTO: "Sueldo expresado en palabras",
-        JORNADA: "Jornada correspondiente al contexto del documento",
-        DISTRIBUCION_HORARIA: "Distribución horaria correspondiente al contexto del documento",
+        JORNADA: "Jornada correspondiente al contexto vigente del documento",
+        DISTRIBUCION_HORARIA: "Distribución horaria correspondiente al contexto vigente del documento",
         CAUSAL_TERMINO: "Causal de término del contrato, cuando corresponda",
-        OBSERVACIONES: "Observaciones del documento"
+        OBSERVACIONES: "Observaciones del contrato o documento"
     }
 });
 
-// SUELDO: original, anterior y nuevo.
-definirVariables(["SUELDO_ORIGINAL"], {
+metadata.NUMERO_CONTRATO.formato = "identificador";
+metadata.FECHA_INICIO.formato = "fecha";
+metadata.FECHA_INICIO_TEXTO.aliasDe = "FECHA_INICIO";
+metadata.FECHA_VIGENCIA_TEXTO.contexto = "DOCUMENT";
+metadata.FECHA_TERMINO.formato = "fecha";
+metadata.FECHA_TERMINO_TEXTO.aliasDe = "FECHA_TERMINO";
+metadata.SUELDO.formato = "moneda";
+metadata.SUELDO_TEXTO.aliasDe = "SUELDO";
+metadata.SUELDO_FORMATO.derivadoDe = "SUELDO";
+
+// ---------------------------------------------------------
+// SUELDO: valores original, anterior y nuevo
+// ---------------------------------------------------------
+definirVariables(["SUELDO_ORIGINAL", "SUELDO_ORIGINAL_TEXTO"], {
     categoria: "CONTRATO",
-    contexto: "CONTRACT_ORIGINAL",
+    contexto: "ORIGINAL",
     documentos: ["ANEXO"],
     modalidades: ["CAMBIO_SUELDO"],
-    formato: "moneda",
-    descripcion: "Sueldo base establecido en el contrato madre"
+    descripcion: {
+        SUELDO_ORIGINAL: "Sueldo base establecido en el contrato madre",
+        SUELDO_ORIGINAL_TEXTO: "Sueldo establecido en el contrato madre expresado en palabras"
+    }
 });
+metadata.SUELDO_ORIGINAL.formato = "moneda";
+metadata.SUELDO_ORIGINAL_TEXTO.aliasDe = "SUELDO_ORIGINAL";
 
-definirVariables(["SUELDO_ANTERIOR"], {
+definirVariables(["SUELDO_ANTERIOR", "SUELDO_ANTERIOR_TEXTO"], {
     categoria: "CONTRATO",
     contexto: "PREVIOUS",
     documentos: ["ANEXO"],
     modalidades: ["CAMBIO_SUELDO"],
-    formato: "moneda",
-    descripcion: "Sueldo vigente inmediatamente antes del anexo"
+    descripcion: {
+        SUELDO_ANTERIOR: "Sueldo vigente inmediatamente antes del anexo",
+        SUELDO_ANTERIOR_TEXTO: "Sueldo vigente inmediatamente antes del anexo expresado en palabras"
+    }
 });
+metadata.SUELDO_ANTERIOR.formato = "moneda";
+metadata.SUELDO_ANTERIOR_TEXTO.aliasDe = "SUELDO_ANTERIOR";
 
-definirVariables(["SUELDO_NUEVO"], {
+definirVariables(["SUELDO_NUEVO", "SUELDO_NUEVO_TEXTO"], {
     categoria: "CONTRATO",
     contexto: "NEW",
     documentos: ["ANEXO"],
     modalidades: ["CAMBIO_SUELDO"],
-    formato: "moneda",
-    descripcion: "Nuevo sueldo establecido mediante el anexo"
+    descripcion: {
+        SUELDO_NUEVO: "Nuevo sueldo establecido mediante el anexo",
+        SUELDO_NUEVO_TEXTO: "Nuevo sueldo establecido mediante el anexo expresado en palabras"
+    }
 });
+metadata.SUELDO_NUEVO.formato = "moneda";
+metadata.SUELDO_NUEVO_TEXTO.aliasDe = "SUELDO_NUEVO";
 
-// JORNADA: original, anterior y nuevo.
+// ---------------------------------------------------------
+// JORNADA: valores original, anterior y nuevo
+// ---------------------------------------------------------
 definirVariables(["JORNADA_ORIGINAL"], {
     categoria: "CONTRATO",
-    contexto: "CONTRACT_ORIGINAL",
+    contexto: "ORIGINAL",
     documentos: ["ANEXO"],
     modalidades: ["CAMBIO_JORNADA"],
     descripcion: "Jornada establecida en el contrato madre"
@@ -451,10 +520,12 @@ definirVariables(["JORNADA_NUEVA"], {
     descripcion: "Nueva jornada establecida mediante el anexo"
 });
 
-// DISTRIBUCIÓN HORARIA: texto plano en anexos.
+// ---------------------------------------------------------
+// DISTRIBUCIÓN HORARIA: valores original, anterior y nuevo
+// ---------------------------------------------------------
 definirVariables(["DISTRIBUCION_HORARIA_ORIGINAL"], {
     categoria: "CONTRATO",
-    contexto: "CONTRACT_ORIGINAL",
+    contexto: "ORIGINAL",
     documentos: ["ANEXO"],
     modalidades: ["CAMBIO_JORNADA"],
     descripcion: "Distribución horaria registrada en el contrato madre"
@@ -476,44 +547,54 @@ definirVariables(["DISTRIBUCION_HORARIA_NUEVA"], {
     descripcion: "Nueva distribución horaria ingresada para el anexo"
 });
 
-// FECHA DE TÉRMINO: original, anterior y nueva.
-definirVariables(["FECHA_TERMINO_ORIGINAL"], {
+// ---------------------------------------------------------
+// FECHA DE TÉRMINO: valores original, anterior y nuevo
+// ---------------------------------------------------------
+definirVariables(["FECHA_TERMINO_ORIGINAL", "FECHA_TERMINO_ORIGINAL_TEXTO"], {
     categoria: "CONTRATO",
-    contexto: "CONTRACT_ORIGINAL",
+    contexto: "ORIGINAL",
     documentos: ["ANEXO"],
     modalidades: ["RENOVACION"],
-    formato: "fecha",
-    descripcion: "Fecha de término establecida en el contrato madre"
+    descripcion: {
+        FECHA_TERMINO_ORIGINAL: "Fecha de término establecida en el contrato madre",
+        FECHA_TERMINO_ORIGINAL_TEXTO: "Fecha de término del contrato madre expresada en palabras"
+    }
 });
+metadata.FECHA_TERMINO_ORIGINAL.formato = "fecha";
+metadata.FECHA_TERMINO_ORIGINAL_TEXTO.aliasDe = "FECHA_TERMINO_ORIGINAL";
 
-definirVariables(["FECHA_TERMINO_ANTERIOR"], {
+definirVariables(["FECHA_TERMINO_ANTERIOR", "FECHA_TERMINO_ANTERIOR_TEXTO"], {
     categoria: "CONTRATO",
     contexto: "PREVIOUS",
     documentos: ["ANEXO"],
     modalidades: ["RENOVACION"],
-    formato: "fecha",
-    descripcion: "Fecha de término vigente inmediatamente antes de la renovación"
+    descripcion: {
+        FECHA_TERMINO_ANTERIOR: "Fecha de término vigente inmediatamente antes de la renovación",
+        FECHA_TERMINO_ANTERIOR_TEXTO: "Fecha de término anterior expresada en palabras"
+    }
 });
+metadata.FECHA_TERMINO_ANTERIOR.formato = "fecha";
+metadata.FECHA_TERMINO_ANTERIOR_TEXTO.aliasDe = "FECHA_TERMINO_ANTERIOR";
 
-definirVariables(["FECHA_TERMINO_NUEVA"], {
+definirVariables(["FECHA_TERMINO_NUEVA", "FECHA_TERMINO_NUEVA_TEXTO"], {
     categoria: "CONTRATO",
     contexto: "NEW",
     documentos: ["ANEXO"],
     modalidades: ["RENOVACION"],
-    formato: "fecha",
-    descripcion: "Nueva fecha de término establecida mediante la renovación"
+    descripcion: {
+        FECHA_TERMINO_NUEVA: "Nueva fecha de término establecida mediante la renovación",
+        FECHA_TERMINO_NUEVA_TEXTO: "Nueva fecha de término expresada en palabras"
+    }
 });
+metadata.FECHA_TERMINO_NUEVA.formato = "fecha";
+metadata.FECHA_TERMINO_NUEVA_TEXTO.aliasDe = "FECHA_TERMINO_NUEVA";
 
-
-// =========================================
-// TIPO DE CONTRATO
-// Original, anterior y nuevo.
-// Exclusivo de anexos de renovación.
-// =========================================
-
+// ---------------------------------------------------------
+// TIPO DE CONTRATO: valores original, anterior y nuevo
+// ---------------------------------------------------------
 definirVariables(["TIPO_CONTRATO_ORIGINAL"], {
     categoria: "CONTRATO",
-    contexto: "CONTRACT_ORIGINAL",
+    contexto: "ORIGINAL",
     documentos: ["ANEXO"],
     modalidades: ["RENOVACION"],
     descripcion: "Tipo de contrato establecido originalmente en el contrato madre"
@@ -535,21 +616,16 @@ definirVariables(["TIPO_CONTRATO_NUEVO"], {
     descripcion: "Nuevo tipo de contrato establecido mediante la renovación"
 });
 
-
-// =========================================
-// CONDICIÓN DE TÉRMINO
-// Original, anterior y nueva.
-// Exclusiva de anexos de renovación.
-// =========================================
-
+// ---------------------------------------------------------
+// CONDICIÓN DE TÉRMINO: valores original, anterior y nuevo
+// ---------------------------------------------------------
 definirVariables(["CONDICION_TERMINO_ORIGINAL"], {
     categoria: "CONTRATO",
-    contexto: "CONTRACT_ORIGINAL",
+    contexto: "ORIGINAL",
     documentos: ["ANEXO"],
     modalidades: ["RENOVACION"],
     descripcion: "Condición de término establecida originalmente en el contrato madre"
 });
-
 
 definirVariables(["CONDICION_TERMINO_ANTERIOR"], {
     categoria: "CONTRATO",
@@ -567,30 +643,29 @@ definirVariables(["CONDICION_TERMINO_NUEVA"], {
     descripcion: "Nueva condición de término establecida mediante la renovación"
 });
 
-
-// FINIQUITO: variables exclusivas del documento de término laboral.
+// ---------------------------------------------------------
+// FINIQUITO: datos propios del documento
+// ---------------------------------------------------------
 definirVariables(DOCUMENT_VARIABLES.FINIQUITO, {
     categoria: "FINIQUITO",
-    contexto: "CURRENT",
+    contexto: "DOCUMENT",
     documentos: ["FINIQUITO"],
+    formato: "texto",
     descripcion: {
         CAUSAL_FINIQUITO: "Causal legal y subcausal de término laboral",
         CONCEPTOS_FINIQUITO: "Detalle de conceptos, descuentos y total del finiquito",
         FINAL_FINIQUITO: "Fecha efectiva de término laboral expresada en palabras",
         TEXTO_LIBRE_FINIQUITO: "Texto adicional ingresado por el usuario para el finiquito"
-    },
-    formato: "texto"
+    }
 });
-
-// Los conceptos se reemplazan como HTML.
 metadata.CONCEPTOS_FINIQUITO.formato = "html";
 
-
-// FIRMAS: marcadores procesados por el flujo de firmas existente.
+// ---------------------------------------------------------
+// FIRMAS: marcadores procesados por el flujo de firmas actual
+// ---------------------------------------------------------
 definirVariables(DOCUMENT_VARIABLES.FIRMAS, {
     categoria: "FIRMAS",
     contexto: "SYSTEM",
-    documentos: DOCUMENTOS_GENERALES,
     descripcion: {
         FIRMA_EMPLEADOR: "Marcador de firma del empleador",
         FIRMA_TRABAJADOR: "Marcador de firma del trabajador"
@@ -602,11 +677,18 @@ metadata.NUMERO_DOCUMENTO = {
     categoria: "INTERNA",
     descripcion: "Número propio del documento que se está generando",
     contexto: "SYSTEM",
-    documentos: DOCUMENTOS_GENERALES,
+    documentos: [...DOCUMENTOS_GENERALES],
     modalidades: [...MODALIDADES_ANEXO],
-    formato: "texto",
+    formato: "identificador",
     interna: true
 };
+
+// Congela también las listas internas para evitar mutaciones accidentales.
+for (const definicion of Object.values(metadata)) {
+    Object.freeze(definicion.documentos);
+    Object.freeze(definicion.modalidades);
+    Object.freeze(definicion);
+}
 
 export const DOCUMENT_VARIABLE_METADATA = Object.freeze(metadata);
 
