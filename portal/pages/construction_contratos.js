@@ -3212,7 +3212,7 @@ function construirVariablesFiniquito(finiquito) {
                 <tr>
                     <td style="
                         padding-top:7px;
-                        border-top: 0.7x solid #777;
+                        border-top: 0.7px solid #999;
                         font-weight:bold;
                         text-align:left;
                         white-space:nowrap;
@@ -3224,7 +3224,7 @@ function construirVariablesFiniquito(finiquito) {
     
                     <td style="
                         padding-top:7px;
-                        border-top:1px solid #777;
+                        border-top:0.7px solid #999;
                         text-align:right;
                         white-space:nowrap;
                         font-weight:bold;
