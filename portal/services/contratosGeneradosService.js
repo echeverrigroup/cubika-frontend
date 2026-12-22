@@ -164,6 +164,43 @@ async getById(id) {
 },
 
 
+
+async actualizarPdfFirmadoContrato(contratoId, pdfPath) {
+    const clienteId = obtenerTenantIdActual();
+
+    if (clienteId == null) {
+        throw new Error("No se pudo determinar la empresa activa.");
+    }
+
+    if (!contratoId || !pdfPath) {
+        throw new Error(
+            "Faltan datos para actualizar el PDF firmado."
+        );
+    }
+
+    const { data, error } = await supabase.rpc(
+        "actualizar_pdf_firmado_contrato",
+        {
+            p_contrato_id: contratoId,
+            p_pdf_path: pdfPath,
+            p_cliente_id: clienteId
+        }
+    );
+
+    if (error) {
+        console.error(
+            "Error al actualizar PDF firmado:",
+            error
+        );
+        throw error;
+    }
+
+    return data;
+},
+
+    
+
+
 async getAnexosByContrato(contratoMadreId) {
 
     const clienteId = obtenerTenantIdActual();
