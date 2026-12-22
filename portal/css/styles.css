@@ -6511,3 +6511,8 @@ align-self: flex-start;
 
 
 }
+
+
+.contrato-firmado-footer [hidden] {
+    display: none !important;
+}
