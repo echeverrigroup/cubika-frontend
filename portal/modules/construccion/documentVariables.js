@@ -100,10 +100,13 @@ export const DOCUMENT_VARIABLES = {
         "SUELDO_FORMATO",
         "SUELDO_TEXTO",
         "SUELDO_ORIGINAL",
+        "SUELDO_ORIGINAL_FORMATO",
         "SUELDO_ORIGINAL_TEXTO",
         "SUELDO_ANTERIOR",
+        "SUELDO_ANTERIOR_FORMATO",
         "SUELDO_ANTERIOR_TEXTO",
         "SUELDO_NUEVO",
+        "SUELDO_NUEVO_FORMATO",
         "SUELDO_NUEVO_TEXTO",
         "JORNADA",
         "JORNADA_ORIGINAL",
@@ -133,6 +136,7 @@ export const DOCUMENT_VARIABLES = {
         "CAUSAL_FINIQUITO",
         "CONCEPTOS_FINIQUITO",
         "FINAL_FINIQUITO",
+        "FINAL_FINIQUITO_TEXTO",
         "TEXTO_LIBRE_FINIQUITO"
     ],
 
@@ -454,43 +458,52 @@ metadata.SUELDO_FORMATO.derivadoDe = "SUELDO";
 // ---------------------------------------------------------
 // SUELDO: valores original, anterior y nuevo
 // ---------------------------------------------------------
-definirVariables(["SUELDO_ORIGINAL", "SUELDO_ORIGINAL_TEXTO"], {
+definirVariables(["SUELDO_ORIGINAL", "SUELDO_ORIGINAL_FORMATO", "SUELDO_ORIGINAL_TEXTO"], {
     categoria: "CONTRATO",
     contexto: "ORIGINAL",
     documentos: ["ANEXO"],
     modalidades: ["CAMBIO_SUELDO"],
     descripcion: {
         SUELDO_ORIGINAL: "Sueldo base establecido en el contrato madre",
+        SUELDO_ORIGINAL_FORMATO: "Sueldo del contrato madre con separador de miles",
         SUELDO_ORIGINAL_TEXTO: "Sueldo establecido en el contrato madre expresado en palabras"
     }
 });
 metadata.SUELDO_ORIGINAL.formato = "moneda";
+metadata.SUELDO_ORIGINAL_FORMATO.derivadoDe = "SUELDO_ORIGINAL";
+metadata.SUELDO_ORIGINAL_FORMATO.formato = "moneda";
 metadata.SUELDO_ORIGINAL_TEXTO.aliasDe = "SUELDO_ORIGINAL";
 
-definirVariables(["SUELDO_ANTERIOR", "SUELDO_ANTERIOR_TEXTO"], {
+definirVariables(["SUELDO_ANTERIOR", "SUELDO_ANTERIOR_FORMATO", "SUELDO_ANTERIOR_TEXTO"], {
     categoria: "CONTRATO",
     contexto: "PREVIOUS",
     documentos: ["ANEXO"],
     modalidades: ["CAMBIO_SUELDO"],
     descripcion: {
         SUELDO_ANTERIOR: "Sueldo vigente inmediatamente antes del anexo",
+        SUELDO_ANTERIOR_FORMATO: "Sueldo anterior con separador de miles",
         SUELDO_ANTERIOR_TEXTO: "Sueldo vigente inmediatamente antes del anexo expresado en palabras"
     }
 });
 metadata.SUELDO_ANTERIOR.formato = "moneda";
+metadata.SUELDO_ANTERIOR_FORMATO.derivadoDe = "SUELDO_ANTERIOR";
+metadata.SUELDO_ANTERIOR_FORMATO.formato = "moneda";
 metadata.SUELDO_ANTERIOR_TEXTO.aliasDe = "SUELDO_ANTERIOR";
 
-definirVariables(["SUELDO_NUEVO", "SUELDO_NUEVO_TEXTO"], {
+definirVariables(["SUELDO_NUEVO", "SUELDO_NUEVO_FORMATO", "SUELDO_NUEVO_TEXTO"], {
     categoria: "CONTRATO",
     contexto: "NEW",
     documentos: ["ANEXO"],
     modalidades: ["CAMBIO_SUELDO"],
     descripcion: {
         SUELDO_NUEVO: "Nuevo sueldo establecido mediante el anexo",
+        SUELDO_NUEVO_FORMATO: "Nuevo sueldo con separador de miles",
         SUELDO_NUEVO_TEXTO: "Nuevo sueldo establecido mediante el anexo expresado en palabras"
     }
 });
 metadata.SUELDO_NUEVO.formato = "moneda";
+metadata.SUELDO_NUEVO_FORMATO.derivadoDe = "SUELDO_NUEVO";
+metadata.SUELDO_NUEVO_FORMATO.formato = "moneda";
 metadata.SUELDO_NUEVO_TEXTO.aliasDe = "SUELDO_NUEVO";
 
 // ---------------------------------------------------------
@@ -654,7 +667,8 @@ definirVariables(DOCUMENT_VARIABLES.FINIQUITO, {
     descripcion: {
         CAUSAL_FINIQUITO: "Causal legal y subcausal de término laboral",
         CONCEPTOS_FINIQUITO: "Detalle de conceptos, descuentos y total del finiquito",
-        FINAL_FINIQUITO: "Fecha efectiva de término laboral expresada en palabras",
+        FINAL_FINIQUITO: "Fecha efectiva de término laboral en formato dd/mm/aaaa",
+        FINAL_FINIQUITO_TEXTO: "Fecha efectiva de término laboral expresada en palabras",
         TEXTO_LIBRE_FINIQUITO: "Texto adicional ingresado por el usuario para el finiquito"
     }
 });
