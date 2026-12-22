@@ -3200,7 +3200,7 @@ function construirVariablesFiniquito(finiquito) {
             border-collapse:collapse;
             border-spacing:0;
             margin:0;
-            padding-top:4px;
+            padding-top:8px;
             line-height:1.1;
         ">
             <tbody>
