@@ -3202,8 +3202,8 @@ function construirVariablesFiniquito(finiquito) {
             border-collapse:collapse;
             border-spacing:0;
             margin:0;
-            padding-top:2px;
-            padding-bottom:4px;
+            padding-top:3px;
+            margin-bottom:8px;
             line-height:1.1;
         ">
             <tbody>
@@ -3211,12 +3211,12 @@ function construirVariablesFiniquito(finiquito) {
     
                 <tr>
                     <td style="
-                        padding-top:7px;
+                        padding-top:8px;
                         border-top: 0.7px solid #999;
                         font-weight:bold;
                         text-align:left;
                         white-space:nowrap;
-                        font-size:17px;
+                        font-size:16px;
                         line-height:1.1;
                     ">
                         TOTAL FINIQUITO
@@ -3228,7 +3228,7 @@ function construirVariablesFiniquito(finiquito) {
                         text-align:right;
                         white-space:nowrap;
                         font-weight:bold;
-                        font-size:17px;
+                        font-size:16px;
                         line-height:1.1;
                     ">
                         ${formatoPesos.format(total)}
