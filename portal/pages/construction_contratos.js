@@ -3199,7 +3199,7 @@ function construirVariablesFiniquito(finiquito) {
             width:100%;
             border-collapse:collapse;
             border-spacing:0;
-            margin:0;
+            margin:4px;
             padding-top:4px;
             line-height:1.1;
         ">
@@ -3208,7 +3208,7 @@ function construirVariablesFiniquito(finiquito) {
     
                 <tr>
                     <td style="
-                        padding-top:4px;
+                        padding-top:7px;
                         border-top:1px solid #777;
                         font-weight:bold;
                         text-align:left;
@@ -3219,7 +3219,7 @@ function construirVariablesFiniquito(finiquito) {
                     </td>
     
                     <td style="
-                        padding-top:5px;
+                        padding-top:7px;
                         border-top:1px solid #777;
                         text-align:right;
                         white-space:nowrap;
