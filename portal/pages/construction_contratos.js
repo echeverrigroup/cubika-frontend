@@ -5916,6 +5916,20 @@ if (esTraslado) {
                     "No fue posible recuperar todos los antecedentes necesarios para generar el anexo."
                 );
             }
+            
+            if (
+                typeof plantillaCompleta.contenido !== "string" ||
+                !plantillaCompleta.contenido.trim()
+            ) {
+                console.error("Plantilla de anexo sin contenido:", {
+                    plantillaId: plantilla.id,
+                    plantilla: plantillaCompleta
+                });
+            
+                throw new Error(
+                    "La plantilla seleccionada no contiene contenido documental válido. Revisa su registro y el servicio de recuperación."
+                );
+            }
 
             const constructora = constructoraNueva;
 
