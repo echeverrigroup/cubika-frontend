@@ -1357,6 +1357,8 @@ async function abrirModalContratoFirmado(contratoId) {
     const btnGuardar = modal.querySelector("[data-guardar-pdf]");
     const btnDescargar = modal.querySelector("[data-descargar-pdf]");
 
+    btnDescargar.disabled = !rutaPdfFirmado;
+
     const visor = modal.querySelector("[data-pdf-visor]");
     const mensajeVacio = modal.querySelector("[data-pdf-vacio]");
     const estadoOperacion = modal.querySelector("[data-estado-operacion]");
@@ -1393,18 +1395,20 @@ async function abrirModalContratoFirmado(contratoId) {
         btnDescargar.disabled = false;
     }
 
+    
     function mostrarSinPDF(mensaje = null) {
         visor.hidden = true;
         visor.removeAttribute("src");
-
+    
         mensajeVacio.hidden = false;
-
+    
         if (mensaje) {
             mensajeVacio.querySelector("p").textContent = mensaje;
         }
-
+    
         btnDescargar.disabled = true;
     }
+    
 
     async function cargarPDFFirmado() {
 
