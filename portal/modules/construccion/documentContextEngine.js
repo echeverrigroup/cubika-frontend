@@ -325,7 +325,18 @@ export function construirContextoDocumento({
     const anterior = tipo === "CONTRATO"
         ? crearContextoVacio()
         : normalizarCondiciones(condicionesAnteriores, contrato, catalogos);
-    const current = normalizarCondiciones(condicionesVigentes, contrato, catalogos);
+    // En FINIQUITO, CURRENT representa las condiciones inmediatamente
+    // anteriores al término laboral. Los anexos con vigencia en la fecha
+    // efectiva de término no forman parte de esas condiciones previas.
+    const condicionesContextoActual = tipo === "FINIQUITO"
+        ? condicionesAnteriores
+        : condicionesVigentes;
+
+    const current = normalizarCondiciones(
+        condicionesContextoActual,
+        contrato,
+        catalogos
+    );
     const nuevo = condicionesNuevas
         ? normalizarCondiciones(condicionesNuevas, contrato, catalogos)
         : crearContextoVacio();
