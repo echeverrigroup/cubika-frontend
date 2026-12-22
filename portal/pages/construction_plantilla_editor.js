@@ -1,6 +1,7 @@
 import {
 
-    DOCUMENT_VARIABLES
+    DOCUMENT_VARIABLES,
+    DOCUMENT_VARIABLE_METADATA
 
 }
 from "../modules/construccion/documentVariables.js";
@@ -770,9 +771,7 @@ export async function renderConstructionPlantillaEditor(id = null) {
             }
             : null;
     
-    renderBibliotecaVariables();
-    
-    inicializarVariables();
+    inicializarBibliotecaVariables();
 
     inicializarConfiguracionAnexo();
     
@@ -1059,111 +1058,95 @@ function volverListadoPlantillas() {
 
 
 
+function inicializarBibliotecaVariables() {
+
+    const tipoDocumento = document.getElementById("tipo_documento");
+    const tipoAnexo = document.getElementById("tipo_anexo");
+
+    function actualizarBiblioteca() {
+        renderBibliotecaVariables();
+        inicializarVariables();
+    }
+
+    tipoDocumento?.addEventListener("change", actualizarBiblioteca);
+    tipoAnexo?.addEventListener("change", actualizarBiblioteca);
+
+    actualizarBiblioteca();
+}
+
+
 function renderBibliotecaVariables() {
 
-    const panel =
-        document.getElementById(
-            "variablesPanel"
-        );
+    const panel = document.getElementById("variablesPanel");
+    if (!panel) return;
 
-    if (!panel)
+    const tipoDocumento = (
+        document.getElementById("tipo_documento")?.value || ""
+    ).toUpperCase();
+
+    const modalidadAnexo = (
+        document.getElementById("tipo_anexo")?.value || ""
+    ).toUpperCase();
+
+    if (!tipoDocumento) {
+        panel.innerHTML = `
+            <p class="text-muted">
+                Selecciona un tipo de documento para consultar sus variables.
+            </p>
+        `;
         return;
+    }
 
     let html = "";
 
+    Object.entries(DOCUMENT_VARIABLES).forEach(([categoria, variables]) => {
 
+        const variablesVisibles = variables.filter(variable => {
+            const definicion = DOCUMENT_VARIABLE_METADATA[variable];
 
-    Object
-        .entries(
-            DOCUMENT_VARIABLES
-        )
-        .forEach(
+            if (!definicion || definicion.interna) return false;
+            if (!definicion.documentos.includes(tipoDocumento)) return false;
 
-            ([
-                categoria,
-                variables
-            ]) => {
-
-                html += `
-
-                    <div
-                        class="variables-category">
-
-                        <h3>
-
-                            ${categoria}
-
-                        </h3>
-
-                        <div
-                            class="variables-list">
-
-                `;
-
-
-                variables.forEach(
-                    variable => {
-
-                        html += `
-
-                            <span
-                                class="variable-chip">
-
-                                {{${variable}}}
-
-                            </span>
-
-                        `;
-
-                    }
-                );
-
-
-                html += `
-
-                        </div>
-
-                    </div>
-
-                `;
-
+            // En anexos, una modalidad seleccionada limita las variables
+            // exclusivas de otras modalidades, sin ocultar las generales.
+            if (
+                tipoDocumento === "ANEXO" &&
+                modalidadAnexo &&
+                definicion.modalidades.length > 0 &&
+                !definicion.modalidades.includes(modalidadAnexo)
+            ) {
+                return false;
             }
 
-        );
-
-
-
-    panel.innerHTML =
-        html;
-
-}
-
-
-
-function inicializarVariables() {
-
-    document
-
-        .querySelectorAll(".variable-chip")
-
-        .forEach(chip => {
-
-            chip.addEventListener(
-                "mousedown",
-                e => {
-            
-                    e.preventDefault();
-            
-                    insertarVariable(
-                        chip.textContent.trim()
-                    );
-            
-                }
-            );
+            return true;
         });
 
-}
+        if (variablesVisibles.length === 0) return;
 
+        const nombreCategoria = categoria === "CERTIFICADOS"
+            ? "Certificados"
+            : categoria;
+
+        html += `
+            <div class="variables-category">
+                <h3>${nombreCategoria}</h3>
+                <div class="variables-list">
+                    ${variablesVisibles.map(variable => `
+                        <span class="variable-chip">
+                            {{${variable}}}
+                        </span>
+                    `).join("")}
+                </div>
+            </div>
+        `;
+    });
+
+    panel.innerHTML = html || `
+        <p class="text-muted">
+            No hay variables disponibles para este tipo de documento.
+        </p>
+    `;
+}
 
 
 function insertarVariable(variable) {
@@ -1603,5 +1586,3 @@ async function guardarPlantilla(id = null) {
         return false;
     }
 }
-
-
