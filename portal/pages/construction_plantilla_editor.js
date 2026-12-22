@@ -1078,6 +1078,7 @@ function inicializarBibliotecaVariables() {
 function renderBibliotecaVariables() {
 
     const panel = document.getElementById("variablesPanel");
+
     if (!panel) return;
 
     const tipoDocumento = (
@@ -1099,47 +1100,48 @@ function renderBibliotecaVariables() {
 
     let html = "";
 
-    Object.entries(DOCUMENT_VARIABLES).forEach(([categoria, variables]) => {
+    Object.entries(DOCUMENT_VARIABLES).forEach(
+        ([categoria, variables]) => {
 
-        const variablesVisibles = variables.filter(variable => {
-            const definicion = DOCUMENT_VARIABLE_METADATA[variable];
+            const variablesVisibles = variables.filter(variable => {
 
-            if (!definicion || definicion.interna) return false;
-            if (!definicion.documentos.includes(tipoDocumento)) return false;
+                const definicion = DOCUMENT_VARIABLE_METADATA[variable];
 
-            // En anexos, una modalidad seleccionada limita las variables
-            // exclusivas de otras modalidades, sin ocultar las generales.
-            if (
-                tipoDocumento === "ANEXO" &&
-                modalidadAnexo &&
-                definicion.modalidades.length > 0 &&
-                !definicion.modalidades.includes(modalidadAnexo)
-            ) {
-                return false;
-            }
+                if (!definicion || definicion.interna) return false;
+                if (!definicion.documentos.includes(tipoDocumento)) return false;
 
-            return true;
-        });
+                if (
+                    tipoDocumento === "ANEXO" &&
+                    modalidadAnexo &&
+                    definicion.modalidades.length > 0 &&
+                    !definicion.modalidades.includes(modalidadAnexo)
+                ) {
+                    return false;
+                }
 
-        if (variablesVisibles.length === 0) return;
+                return true;
+            });
 
-        const nombreCategoria = categoria === "CERTIFICADOS"
-            ? "Certificados"
-            : categoria;
+            if (variablesVisibles.length === 0) return;
 
-        html += `
-            <div class="variables-category">
-                <h3>${nombreCategoria}</h3>
-                <div class="variables-list">
-                    ${variablesVisibles.map(variable => `
-                        <span class="variable-chip">
-                            {{${variable}}}
-                        </span>
-                    `).join("")}
+            const nombreCategoria = categoria === "CERTIFICADOS"
+                ? "Certificados"
+                : categoria;
+
+            html += `
+                <div class="variables-category">
+                    <h3>${nombreCategoria}</h3>
+                    <div class="variables-list">
+                        ${variablesVisibles.map(variable => `
+                            <span class="variable-chip">
+                                {{${variable}}}
+                            </span>
+                        `).join("")}
+                    </div>
                 </div>
-            </div>
-        `;
-    });
+            `;
+        }
+    );
 
     panel.innerHTML = html || `
         <p class="text-muted">
@@ -1147,6 +1149,32 @@ function renderBibliotecaVariables() {
         </p>
     `;
 }
+
+
+function inicializarVariables() {
+
+    document
+
+        .querySelectorAll(".variable-chip")
+
+        .forEach(chip => {
+
+            chip.addEventListener(
+                "mousedown",
+                e => {
+            
+                    e.preventDefault();
+            
+                    insertarVariable(
+                        chip.textContent.trim()
+                    );
+            
+                }
+            );
+        });
+
+}
+
 
 
 function insertarVariable(variable) {
