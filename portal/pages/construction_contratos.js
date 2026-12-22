@@ -31,7 +31,8 @@ import {
     construirVariables,
     reemplazarVariables,
     validarPlantilla,
-    obtenerVariablesPlantilla
+    obtenerVariablesPlantilla,
+    formatearFechaTexto
 } from "../modules/construccion/documentEngine.js";
 
 import {
@@ -3253,7 +3254,12 @@ function construirVariablesFiniquito(finiquito) {
     return {
         CAUSAL_FINIQUITO: causalHtml,
         CONCEPTOS_FINIQUITO: conceptosHtml,
+        // Se conserva el formato histórico para no romper plantillas existentes.
         FINAL_FINIQUITO: fechaFinal,
+        // Nueva variable independiente: fecha efectiva expresada en palabras.
+        FINAL_FINIQUITO_TEXTO: formatearFechaTexto(
+            finiquito.fecha_termino_efectiva
+        ),
         TEXTO_LIBRE_FINIQUITO: escaparHtml(finiquito.texto_libre || "")
     };
 
