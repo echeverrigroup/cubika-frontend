@@ -2740,7 +2740,7 @@ if (tituloOriginal) {
     margin: 0 !important;
     padding: 0 !important;
     text-indent: 0 !important;
-    white-space: normal !important;
+    
     text-align: left !important;
 }
 
