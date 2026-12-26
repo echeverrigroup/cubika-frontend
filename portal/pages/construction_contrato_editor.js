@@ -2736,6 +2736,20 @@ if (tituloOriginal) {
 }
 
 
+.contrato-cuerpo {
+    margin: 0 !important;
+    padding: 0 !important;
+    text-indent: 0 !important;
+    white-space: normal !important;
+    text-align: left !important;
+}
+
+.contrato-cuerpo * {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    text-indent: 0 !important;
+}
+
     /* Cuerpo: comienza inmediatamente después del encabezado */
     .contrato-cuerpo {
     margin: 0 !important;
