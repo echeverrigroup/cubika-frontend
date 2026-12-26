@@ -2725,7 +2725,7 @@ if (tituloOriginal) {
     .contrato-cuerpo {
     margin: 0 !important;
     padding: 0 !important;
-    white-space: pre-wrap;
+    white-space: normal;
 }
 
 .contrato-cuerpo > p:first-child {
