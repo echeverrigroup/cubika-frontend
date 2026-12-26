@@ -2651,7 +2651,7 @@ if (tituloOriginal) {
         display: table;
         width: 100%;
         table-layout: fixed;
-        margin: 0 !important;
+        margin: 10px 0 0 0 !important;
         padding: 0 !important;
         page-break-inside: avoid;
         line-height: 1;
@@ -2726,6 +2726,12 @@ if (tituloOriginal) {
     margin: 0 !important;
     padding: 0 !important;
     white-space: pre-wrap;
+}
+
+.contrato-cuerpo > p:first-child {
+    text-indent: 0 !important;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
 }
 
 .contrato-cuerpo > :first-child {
