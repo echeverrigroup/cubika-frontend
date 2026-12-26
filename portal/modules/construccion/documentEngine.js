@@ -72,6 +72,7 @@ function obtenerPartesFecha(valor) {
             const [, anio, mes, dia] = coincidencia.map(Number);
             const fechaUTC = new Date(Date.UTC(anio, mes - 1, dia));
 
+            
             if (
                 fechaUTC.getUTCFullYear() !== anio ||
                 fechaUTC.getUTCMonth() !== mes - 1 ||
@@ -102,6 +103,7 @@ export function formatearFechaTexto(fecha) {
 ========================================================= */
 
 function formatearPeriodoRemuneracion(periodo) {
+
     if (!periodo) return "";
 
     const coincidencia = String(periodo).match(
