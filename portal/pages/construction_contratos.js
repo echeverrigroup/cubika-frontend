@@ -3943,6 +3943,348 @@ async function abrirSelectorPlantillaCertificado(contratoId) {
 
 
 
+
+async function abrirFormularioCertificado(contrato, plantilla) {
+
+    const trabajadorNombre = contrato.worker
+        ? [
+            contrato.worker.nombres,
+            contrato.worker.apellido_paterno,
+            contrato.worker.apellido_materno
+        ].filter(Boolean).join(" ")
+        : "Trabajador";
+
+    const modal = document.createElement("div");
+    modal.className = "cubika-modal-overlay";
+
+    modal.innerHTML = `
+        <div class="cubika-modal contrato-detalle-modal"
+            style="
+                width: min(650px, calc(100vw - 32px));
+                max-width: 650px;
+                max-height: 90vh;
+                display: flex;
+                flex-direction: column;
+                overflow: hidden;
+            "
+        >
+
+            <div class="cubika-modal-header" style="flex-shrink: 0;">
+                <div>
+                    <h2>Generar certificado</h2>
+                    <span class="contrato-detalle-numero" style="display:block;">
+                        ${trabajadorNombre}
+                    </span>
+                    <span class="contrato-detalle-numero" style="display:block;">
+                        ${plantilla.nombre}
+                    </span>
+                </div>
+
+                <button type="button"
+                    class="cubika-modal-close"
+                    aria-label="Cerrar"
+                    title="Cerrar"
+                >×</button>
+            </div>
+
+            <div class="contrato-detalle-body"
+                style="overflow-y:auto; flex:1; min-height:0;"
+            >
+
+                <section class="contrato-detalle-seccion">
+
+                    <h3>Modalidad del certificado</h3>
+
+                    <div style="margin-bottom:20px;">
+                        <label>Tipo de certificado</label>
+                        <select class="cubika-input"
+                            data-modalidad-certificado
+                            style="width:100%;"
+                        >
+                            <option value="PAGO_REMUNERACION_MENSUAL">
+                                Pago de remuneración mensual
+                            </option>
+                        </select>
+                    </div>
+
+                    <div data-campos-certificado>
+
+                        <div style="margin-bottom:16px;">
+                            <label for="certificadoValorPagado">
+                                Valor pagado
+                            </label>
+
+                            <input
+                                id="certificadoValorPagado"
+                                class="cubika-input"
+                                type="number"
+                                min="1"
+                                step="1"
+                                placeholder="Ej. 850000"
+                                required
+                                style="width:100%;"
+                            >
+                        </div>
+
+                        <div style="margin-bottom:16px;">
+                            <label for="certificadoPeriodo">
+                                Período de remuneración
+                            </label>
+
+                            <input
+                                id="certificadoPeriodo"
+                                class="cubika-input"
+                                type="month"
+                                required
+                                style="width:100%;"
+                            >
+                        </div>
+
+                    </div>
+
+                </section>
+
+            </div>
+
+            <div class="cubika-modal-footer"
+                style="flex-shrink:0;"
+            >
+                <button type="button"
+                    class="btn-cubika-secondary"
+                    data-cerrar-certificado-form
+                >
+                    Cerrar
+                </button>
+
+                <button type="button"
+                    class="btn-cubika-primary"
+                    data-generar-pdf-certificado
+                >
+                    Generar PDF
+                </button>
+            </div>
+
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    let procesando = false;
+
+    const cerrar = () => modal.remove();
+
+    modal.querySelector(".cubika-modal-close")
+        .addEventListener("click", cerrar);
+
+    modal.querySelector("[data-cerrar-certificado-form]")
+        .addEventListener("click", cerrar);
+
+    modal.addEventListener("click", event => {
+        if (event.target === modal) cerrar();
+    });
+
+    const botonGenerar = modal.querySelector(
+        "[data-generar-pdf-certificado]"
+    );
+
+    botonGenerar.addEventListener("click", async () => {
+
+        if (procesando) return;
+
+        const valorPagado = Number(
+            modal.querySelector("#certificadoValorPagado").value
+        );
+
+        const periodo = modal.querySelector(
+            "#certificadoPeriodo"
+        ).value;
+
+        if (!Number.isFinite(valorPagado) || valorPagado <= 0) {
+            alert("Ingresa un monto pagado válido.");
+            return;
+        }
+
+        if (!/^\d{4}-\d{2}$/.test(periodo)) {
+            alert("Selecciona el período de remuneración.");
+            return;
+        }
+
+        try {
+
+            procesando = true;
+            botonGenerar.disabled = true;
+            botonGenerar.textContent = "Generando PDF...";
+
+            // 1. Recuperar entidades y plantilla completa.
+
+            const [
+                empresa,
+                trabajador,
+                plantillaCompleta
+            ] = await Promise.all([
+
+                empresasService.getById(contrato.empresa_id),
+
+                workersService.getByIdForDocument(
+                    contrato.worker_id
+                ),
+
+                plantillasDocumentoService.getById(
+                    plantilla.id
+                )
+
+            ]);
+
+            if (!empresa || !trabajador || !plantillaCompleta) {
+                throw new Error(
+                    "No fue posible recuperar los antecedentes necesarios."
+                );
+            }
+
+            if (
+                String(plantillaCompleta.tipo_documento ?? "")
+                    .trim().toUpperCase() !== "CERTIFICADO"
+            ) {
+                throw new Error(
+                    "La plantilla seleccionada no corresponde a un certificado."
+                );
+            }
+
+            if (!plantillaCompleta.contenido?.trim()) {
+                throw new Error(
+                    "La plantilla no contiene HTML."
+                );
+            }
+
+            // 2. Construir datos propios del certificado.
+
+            const datosDocumento = {
+                empresa,
+                trabajador,
+                contrato,
+                tipoDocumento: "CERTIFICADO",
+                documento: {
+                    valor_pagado: valorPagado,
+                    periodo_remuneracion: periodo
+                }
+            };
+
+            // 3. Construir y validar variables.
+
+            const variables = construirVariables(datosDocumento);
+
+            const validacion = validarPlantilla(
+                plantillaCompleta.contenido
+            );
+
+            if (!validacion.valido) {
+                throw new Error(
+                    "La plantilla contiene variables no reconocidas: " +
+                    validacion.variablesInvalidas.join(", ")
+                );
+            }
+
+            // 4. Procesar firmas y reemplazar variables.
+
+            const contenidoConFirmas = procesarVariablesFirma(
+                plantillaCompleta.contenido
+            );
+
+            let contenidoHtml = reemplazarVariables(
+                contenidoConFirmas,
+                variables
+            );
+
+            contenidoHtml = await insertarFirmaRepresentante(
+                contenidoHtml,
+                empresa
+            );
+
+            if (!contenidoHtml?.trim()) {
+                throw new Error(
+                    "La plantilla no generó contenido."
+                );
+            }
+
+            // 5. Recuperar logo y construir documento PDF.
+
+            const logoUrl = empresa.logo_path
+                ? await storageService.createSignedUrlLogo(
+                    empresa.logo_path
+                )
+                : null;
+
+            const documentoPdfHtml = await construirDocumentoHtml(
+                contenidoHtml,
+                logoUrl,
+                empresa.nombre ?? "",
+                "CERTIFICADO"
+            );
+
+            // 6. Generar PDF.
+
+            const response = await fetch(
+                "https://api.cubika.cl/api/pdf",
+                {
+                    method: "POST",
+                    headers: {
+                        "Content-Type": "application/json"
+                    },
+                    body: JSON.stringify({
+                        html: documentoPdfHtml
+                    })
+                }
+            );
+
+            if (!response.ok) {
+                const detalle = await response.text();
+
+                throw new Error(
+                    `Error generando PDF (${response.status}): ${detalle}`
+                );
+            }
+
+            const pdfBlob = await response.blob();
+
+            if (!pdfBlob.size) {
+                throw new Error("La API devolvió un PDF vacío.");
+            }
+
+            // 7. Abrir vista previa.
+
+            const pdfUrl = URL.createObjectURL(pdfBlob);
+
+            window.open(pdfUrl, "_blank");
+
+            cerrar();
+
+        } catch (error) {
+
+            console.error(
+                "Error generando certificado:",
+                error
+            );
+
+            alert(
+                error.message ||
+                "No fue posible generar el certificado."
+            );
+
+        } finally {
+
+            procesando = false;
+
+            if (modal.isConnected) {
+                botonGenerar.disabled = false;
+                botonGenerar.textContent = "Generar PDF";
+            }
+        }
+    });
+}
+
+
+
+
 function construirVariablesFiniquito(finiquito) {
 
     if (!finiquito || !finiquito.causal) {
