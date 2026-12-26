@@ -147,25 +147,6 @@ export const DOCUMENT_VARIABLES = {
         "TEXTO_LIBRE_FINIQUITO"
     ],
 
-    // ---------------------------------------------------------
-    // CERTIFICADOS: variables propias de los certificados
-    // ---------------------------------------------------------
-    definirVariables(DOCUMENT_VARIABLES.CERTIFICADOS, {
-        categoria: "CERTIFICADOS",
-        contexto: "DOCUMENT",
-        documentos: ["CERTIFICADO"],
-        descripcion: {
-            VALOR_PAGADO: "Monto de remuneración pagado al trabajador",
-            VALOR_PAGADO_FORMATO: "Monto pagado con separador de miles",
-            VALOR_PAGADO_TEXTO: "Monto pagado expresado en palabras",
-            PERIODO_REMUNERACION: "Mes y año al que corresponde la remuneración pagada"
-        }
-    });
-    
-    metadata.VALOR_PAGADO.formato = "moneda";
-    metadata.VALOR_PAGADO_FORMATO.derivadoDe = "VALOR_PAGADO";
-    metadata.VALOR_PAGADO_FORMATO.formato = "moneda";
-    metadata.VALOR_PAGADO_TEXTO.aliasDe = "VALOR_PAGADO";
 
     FIRMAS: [
         "FIRMA_EMPLEADOR",
@@ -721,6 +702,43 @@ metadata.VALOR_PAGADO.formato = "moneda";
 metadata.VALOR_PAGADO_FORMATO.derivadoDe = "VALOR_PAGADO";
 metadata.VALOR_PAGADO_FORMATO.formato = "moneda";
 metadata.VALOR_PAGADO_TEXTO.aliasDe = "VALOR_PAGADO";
+
+
+// ---------------------------------------------------------
+// CERTIFICADOS: datos propios del documento
+// ---------------------------------------------------------
+
+definirVariables(DOCUMENT_VARIABLES.CERTIFICADOS, {
+    categoria: "CERTIFICADOS",
+    contexto: "DOCUMENT",
+    documentos: ["CERTIFICADO"],
+    formato: "texto",
+    descripcion: {
+        VALOR_PAGADO:
+            "Monto pagado que se certifica",
+
+        VALOR_PAGADO_FORMATO:
+            "Monto pagado con separador de miles",
+
+        VALOR_PAGADO_TEXTO:
+            "Monto pagado expresado en palabras",
+
+        PERIODO_REMUNERACION:
+            "Mes y año al que corresponde la remuneración pagada"
+    }
+});
+
+metadata.VALOR_PAGADO.formato = "moneda";
+
+metadata.VALOR_PAGADO_FORMATO.derivadoDe =
+    "VALOR_PAGADO";
+
+metadata.VALOR_PAGADO_FORMATO.formato = "moneda";
+
+metadata.VALOR_PAGADO_TEXTO.aliasDe =
+    "VALOR_PAGADO";
+
+
 
 // ---------------------------------------------------------
 // FIRMAS: marcadores procesados por el flujo de firmas actual
