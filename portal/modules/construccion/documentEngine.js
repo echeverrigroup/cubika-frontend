@@ -101,6 +101,25 @@ export function formatearFechaTexto(fecha) {
    ENTIDADES Y FORMATO DE VALORES
 ========================================================= */
 
+function formatearPeriodoRemuneracion(periodo) {
+    if (!periodo) return "";
+
+    const coincidencia = String(periodo).match(
+        /^(\d{4})-(\d{2})$/
+    );
+
+    if (!coincidencia) return "";
+
+    const anio = Number(coincidencia[1]);
+    const mes = Number(coincidencia[2]);
+
+    if (mes < 1 || mes > 12) return "";
+
+    return `${MESES[mes - 1]} de ${anio}`;
+}
+
+
+
 export function obtenerNombreCompleto(trabajador) {
     if (!trabajador) return "";
 
@@ -491,6 +510,17 @@ export function construirVariables(datos = {}) {
 
     // 3. Variables contextuales históricas y propuestas.
     Object.assign(variables, construirVariablesContextuales(datos));
+
+    // Variables propias del documento.
+    const documento = datos?.documento ?? {};
+    
+    variables.VALOR_PAGADO =
+        documento.valor_pagado ?? "";
+    
+    variables.PERIODO_REMUNERACION =
+        formatearPeriodoRemuneracion(
+            documento.periodo_remuneracion
+        );
 
     // 4. Datos especiales del documento.
     const fechaVigencia = obtenerFechaVigencia(datos);
