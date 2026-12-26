@@ -3669,6 +3669,7 @@ async function abrirSelectorPlantillaComplemento(contratoId) {
 
 
 
+
 async function abrirSelectorPlantillaCertificado(contratoId) {
 
     const contrato = contratosVisibles.find(
@@ -3690,12 +3691,242 @@ async function abrirSelectorPlantillaCertificado(contratoId) {
             return;
         }
 
-        // Aquí abriremos el modal selector de plantillas.
-        // El siguiente paso será conectar la plantilla elegida
-        // con el formulario dinámico de variables.
+        const modal = document.createElement("div");
+        modal.className = "cubika-modal-overlay";
 
-        console.log("Contrato seleccionado:", contrato);
-        console.log("Plantillas disponibles:", plantillas);
+        modal.innerHTML = `
+            <div
+                class="cubika-modal contrato-detalle-modal"
+                style="
+                    width: min(700px, calc(100vw - 32px));
+                    max-width: 700px;
+                    max-height: 90vh;
+                    display: flex;
+                    flex-direction: column;
+                    overflow: hidden;
+                "
+            >
+
+                <div class="cubika-modal-header" style="flex-shrink: 0;">
+
+                    <div>
+                        <h2>Generar certificado</h2>
+
+                        <span
+                            class="contrato-detalle-numero"
+                            style="display: block;"
+                        >
+                            ${contrato.numero_contrato ?? "Sin número"}
+                        </span>
+
+                        <span
+                            class="contrato-detalle-numero"
+                            style="display: block;"
+                        >
+                            ${
+                                [
+                                    contrato.worker?.nombres,
+                                    contrato.worker?.apellido_paterno,
+                                    contrato.worker?.apellido_materno
+                                ].filter(Boolean).join(" ")
+                                || "Trabajador sin nombre"
+                            }
+                        </span>
+                    </div>
+
+                    <button
+                        type="button"
+                        class="cubika-modal-close"
+                        aria-label="Cerrar"
+                        title="Cerrar"
+                    >
+                        ×
+                    </button>
+
+                </div>
+
+                <div
+                    class="contrato-detalle-body"
+                    style="
+                        display: flex;
+                        flex-direction: column;
+                        flex: 1;
+                        min-height: 0;
+                        overflow: hidden;
+                    "
+                >
+
+                    <section
+                        class="contrato-detalle-seccion"
+                        style="
+                            display: flex;
+                            flex-direction: column;
+                            flex: 1;
+                            min-height: 0;
+                        "
+                    >
+
+                        <h3>Selecciona una plantilla</h3>
+
+                        <div style="margin-bottom: 14px;">
+                            <input
+                                type="search"
+                                class="cubika-input"
+                                data-buscar-certificado
+                                placeholder="Buscar certificado..."
+                                style="width: 100%;"
+                            >
+                        </div>
+
+                        <div
+                            data-lista-certificados
+                            style="
+                                display: grid;
+                                grid-template-columns:
+                                    repeat(2, minmax(0, 1fr));
+                                gap: 8px 12px;
+                                overflow-y: auto;
+                                max-height: 350px;
+                                min-height: 0;
+                                padding-right: 5px;
+                                align-content: start;
+                            "
+                        >
+
+                            ${plantillas.map(plantilla => `
+                                <button
+                                    type="button"
+                                    class="anexo-plantilla-option"
+                                    data-plantilla-id="${plantilla.id}"
+                                    style="
+                                        display: flex;
+                                        flex-direction: column;
+                                        align-items: flex-start;
+                                        text-align: left;
+                                    "
+                                >
+                                    <strong>${plantilla.nombre}</strong>
+
+                                    ${
+                                        plantilla.descripcion
+                                            ? `<span>${plantilla.descripcion}</span>`
+                                            : ""
+                                    }
+                                </button>
+                            `).join("")}
+
+                        </div>
+
+                        <p
+                            data-certificados-sin-resultados
+                            class="historial-contractual-vacio"
+                            style="display: none;"
+                        >
+                            No se encontraron plantillas.
+                        </p>
+
+                    </section>
+
+                </div>
+
+                <div
+                    class="cubika-modal-footer"
+                    style="flex-shrink: 0;"
+                >
+                    <button
+                        type="button"
+                        class="btn-cubika-secondary"
+                        data-cerrar-certificado
+                    >
+                        Cerrar
+                    </button>
+                </div>
+
+            </div>
+        `;
+
+        document.body.appendChild(modal);
+
+        const cerrar = () => modal.remove();
+
+        modal.querySelector(".cubika-modal-close")
+            .addEventListener("click", cerrar);
+
+        modal.querySelector("[data-cerrar-certificado]")
+            .addEventListener("click", cerrar);
+
+        modal.addEventListener("click", event => {
+            if (event.target === modal) {
+                cerrar();
+            }
+        });
+
+        // Buscador de plantillas.
+        const buscador = modal.querySelector(
+            "[data-buscar-certificado]"
+        );
+
+        const opciones = [
+            ...modal.querySelectorAll(".anexo-plantilla-option")
+        ];
+
+        const mensajeSinResultados = modal.querySelector(
+            "[data-certificados-sin-resultados]"
+        );
+
+        const normalizarTexto = texto =>
+            String(texto ?? "")
+                .normalize("NFD")
+                .replace(/[\u0300-\u036f]/g, "")
+                .toLocaleLowerCase("es")
+                .trim();
+
+        buscador.addEventListener("input", () => {
+
+            const termino = normalizarTexto(buscador.value);
+            let resultadosVisibles = 0;
+
+            opciones.forEach(opcion => {
+
+                const coincide = normalizarTexto(
+                    opcion.textContent
+                ).includes(termino);
+
+                opcion.style.display = coincide ? "flex" : "none";
+
+                if (coincide) resultadosVisibles++;
+            });
+
+            mensajeSinResultados.style.display =
+                resultadosVisibles === 0 ? "block" : "none";
+        });
+
+        // Selección de plantilla.
+        opciones.forEach(boton => {
+
+            boton.addEventListener("click", () => {
+
+                const plantillaSeleccionada = plantillas.find(
+                    plantilla =>
+                        String(plantilla.id) ===
+                        String(boton.dataset.plantillaId)
+                );
+
+                if (!plantillaSeleccionada) {
+                    alert(
+                        "No fue posible identificar la plantilla seleccionada."
+                    );
+                    return;
+                }
+
+                cerrar();
+
+                abrirFormularioCertificado(
+                    contrato,
+                    plantillaSeleccionada
+                );
+            });
+        });
 
     } catch (error) {
 
@@ -3704,12 +3935,11 @@ async function abrirSelectorPlantillaCertificado(contratoId) {
             error
         );
 
-        alert("No fue posible cargar las plantillas de certificados.");
-
+        alert(
+            "No fue posible cargar las plantillas de certificados."
+        );
     }
-
 }
-
 
 
 
