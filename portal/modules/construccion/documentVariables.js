@@ -132,6 +132,13 @@ export const DOCUMENT_VARIABLES = {
         "OBSERVACIONES"
     ],
 
+    CERTIFICADOS: [
+        "VALOR_PAGADO",
+        "VALOR_PAGADO_FORMATO",
+        "VALOR_PAGADO_TEXTO",
+        "PERIODO_REMUNERACION"
+    ],
+
     FINIQUITO: [
         "CAUSAL_FINIQUITO",
         "CONCEPTOS_FINIQUITO",
@@ -140,16 +147,31 @@ export const DOCUMENT_VARIABLES = {
         "TEXTO_LIBRE_FINIQUITO"
     ],
 
+    // ---------------------------------------------------------
+    // CERTIFICADOS: variables propias de los certificados
+    // ---------------------------------------------------------
+    definirVariables(DOCUMENT_VARIABLES.CERTIFICADOS, {
+        categoria: "CERTIFICADOS",
+        contexto: "DOCUMENT",
+        documentos: ["CERTIFICADO"],
+        descripcion: {
+            VALOR_PAGADO: "Monto de remuneración pagado al trabajador",
+            VALOR_PAGADO_FORMATO: "Monto pagado con separador de miles",
+            VALOR_PAGADO_TEXTO: "Monto pagado expresado en palabras",
+            PERIODO_REMUNERACION: "Mes y año al que corresponde la remuneración pagada"
+        }
+    });
+    
+    metadata.VALOR_PAGADO.formato = "moneda";
+    metadata.VALOR_PAGADO_FORMATO.derivadoDe = "VALOR_PAGADO";
+    metadata.VALOR_PAGADO_FORMATO.formato = "moneda";
+    metadata.VALOR_PAGADO_TEXTO.aliasDe = "VALOR_PAGADO";
+
     FIRMAS: [
         "FIRMA_EMPLEADOR",
         "FIRMA_TRABAJADOR"
-    ],
-
-    CERTIFICADOS: [
-        "VALOR_PAGADO",
-        "VALOR_PAGADO_FORMATO",
-        "VALOR_PAGADO_TEXTO"
     ]
+    
 };
 
 /** Variables técnicas que el motor puede completar, pero que no se ofrecen
