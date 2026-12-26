@@ -2618,6 +2618,21 @@ if (tituloOriginal) {
         break;
     }
 
+
+    console.log(
+        "[DOCUMENTO] Contenido inicial después de limpieza:",
+        JSON.stringify(
+            contenedor.textContent.substring(0, 120)
+        )
+    );
+
+
+    console.log(
+        "[DOCUMENTO] Primeros caracteres:",
+        Array.from(contenedor.textContent.substring(0, 30))
+            .map(caracter => caracter.charCodeAt(0))
+    );
+
     
     const logoHtml = logoUrl
         ? `
