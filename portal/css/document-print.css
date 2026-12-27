@@ -1,6 +1,6 @@
 @page {
     size: A4;
-    margin: 10mm 10mm 10mm 10mm;
+    margin: 5mm 10mm 5mm 10mm;
 }
 
 html,
@@ -32,8 +32,8 @@ body {
 }
 
 .document-print .contrato-cuerpo {
+    text-align: justify;
     
-    text-justify: inter-word;
 }
 
 
