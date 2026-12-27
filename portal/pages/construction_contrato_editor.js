@@ -2649,6 +2649,9 @@ if (tituloOriginal) {
         ? `<div class="contrato-empresa">${nombreEmpresa}</div>`
         : "";
 
+    const fontSizeDocumento =
+        tipoDocumentoNormalizado === "FINIQUITO" ? "12px" : "14px";
+
     return `
 <!DOCTYPE html>
 <html lang="es">
@@ -2659,6 +2662,10 @@ if (tituloOriginal) {
 
 <style>
     ${css}
+
+    .document-print {
+        font-size: ${fontSizeDocumento} !important;
+    }
 
     /* Encabezado: logo y títulos */
     
