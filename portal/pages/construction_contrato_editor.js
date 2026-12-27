@@ -2307,10 +2307,11 @@ function insertarImagenFirmaEmpleador(contenido, firmaDataUrl) {
     `;
 
     return contenido.replace(
-        /(<div class="firma-bloque firma-empleador">[\s\S]*?<div class="firma-espacio">)(<\/div>)/,
+        /(<div class="firma-bloque firma-empleador">[\s\S]*?<div class="firma-espacio">)(<\/div>)/g,
         `$1${imagenHtml}$2`
     );
 }
+
 
 
 
