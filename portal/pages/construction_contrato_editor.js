@@ -2826,21 +2826,21 @@ if (tituloOriginal) {
 
 .firma-nombre {
     font-weight: 700;
-    line-height: 1.4;
+    line-height: 1.2;
     overflow-wrap: anywhere;
 }
 
 .firma-rut {
     margin-top: 3px;
-    font-size: 12px;
-    line-height: 1.4;
+    font-size: 10px;
+    line-height: 1.2;
 }
 
 .firma-cargo {
     margin-top: 3px;
     margin-bottom: 0;
-    font-size: 12px;
-    line-height: 1.4;
+    font-size: 10px;
+    line-height: 1.2;
 }
 
 @media print {
