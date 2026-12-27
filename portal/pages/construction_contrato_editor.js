@@ -2763,11 +2763,6 @@ if (tituloOriginal) {
     padding-left: 0 !important;
 }
 
-.contrato-cuerpo > :first-child {
-    margin-top: 0 !important;
-    padding-top: 0 !important;
-}
-
 
 
 /* Bloques de firma del documento */
@@ -2778,7 +2773,7 @@ if (tituloOriginal) {
     justify-content: space-between;
     align-items: flex-start;
     gap: 10px;
-    width: 90%;
+    width: 100%;
     margin-top: 4px;
     margin-bottom: 0;
     padding-bottom: 0;
