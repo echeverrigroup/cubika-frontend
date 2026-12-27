@@ -2709,7 +2709,7 @@ if (tituloOriginal) {
   .contrato-titulo {
     margin: 0 !important;
     padding: 0 !important;
-    font-size: 16px;
+    font-size: 14px;
     font-weight: 700;
     line-height: 1.75;
 }
