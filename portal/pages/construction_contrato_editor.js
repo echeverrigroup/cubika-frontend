@@ -2777,8 +2777,8 @@ if (tituloOriginal) {
     flex-direction: row;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 32px;
-    width: 100%;
+    gap: 10px;
+    width: 90%;
     margin-top: 4px;
     margin-bottom: 0;
     padding-bottom: 0;
@@ -2803,7 +2803,7 @@ if (tituloOriginal) {
 
 .firma-espacio {
     position: relative;
-    height: 112px;
+    height: 92px;
     box-sizing: border-box;
     border-bottom: 1px solid #9CA3AF;
     margin: 0 8px 8px;
@@ -2816,7 +2816,7 @@ if (tituloOriginal) {
     transform: translateX(-50%);
     display: block;
     max-width: 100%;
-    max-height: 110px;
+    max-height: 90px;
     width: auto;
     height: auto;
     object-fit: contain;
