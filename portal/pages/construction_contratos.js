@@ -4481,8 +4481,9 @@ async function abrirModalFiniquito(contratoId) {
     }
 
 
+    
     const plantillasFiniquito = plantillas.filter(plantilla => {
-
+    
         return (
             String(plantilla.tipo_documento ?? "")
                 .trim()
@@ -4496,18 +4497,16 @@ async function abrirModalFiniquito(contratoId) {
                 .trim()
                 .toUpperCase() === "HTML"
         );
-
-
-        if (!plantillasFiniquito.length) {
-            alert(
-                "No existen plantillas FINIQUITO activas en formato HTML."
-            );
-            return;
-        }
-        
     
     });
     
+    if (!plantillasFiniquito.length) {
+        alert(
+            "No existen plantillas FINIQUITO activas en formato HTML."
+        );
+        return;
+    }
+        
 
     const escapar = valor => String(valor ?? "")
         .replace(/&/g, "&amp;")
