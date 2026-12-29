@@ -5298,6 +5298,14 @@ align-self: flex-start;
     background: #CCFBF1;
 }
 
+
+.historial-tipo-badge.finiquito {
+    background-color: #FCE8E8;
+    color: #B42318;
+    border: 1px solid #F5C2C0;
+}
+
+
 .historial-tipo-badge.otro {
     color: #475569;
     background: #E2E8F0;
