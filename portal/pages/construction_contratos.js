@@ -431,6 +431,7 @@ export function renderConstructionContratos() {
                             <option value="">Todos los tipos</option>
                             <option value="CONTRATO">Contrato</option>
                             <option value="ANEXO">Anexo</option>
+                            <option value="FINIQUITO">Finiquito</option>
                             <option value="COMPLEMENTO">Complemento</option>
                         </select>
                     </div>
@@ -9319,16 +9320,39 @@ async function cargarHistorialDocumentos() {
         );
 
         const documentosPersistidos = documentos
-            .filter(d => ["CONTRATO", "ANEXO"].includes(String(d.tipo_documento || "").toUpperCase()))
-            .map(d => ({
+        .filter(d =>
+            ["CONTRATO", "ANEXO", "FINIQUITO"].includes(
+                String(d.tipo_documento || "").toUpperCase()
+            )
+        )
+        .map(d => ({
                 id: d.id,
                 fecha: d.fecha_generacion || d.created_at,
                 tipo: String(d.tipo_documento || "").toUpperCase(),
-                nombre: String(d.tipo_documento || "").toUpperCase() === "ANEXO"
-                    ? `Anexo ${d.numero_contrato || ""} para ${
-                        documentosPorId.get(String(d.contrato_madre_id))?.numero_contrato || "contrato"
-                      }`
-                    : `Contrato ${d.numero_contrato || ""}`.trim(),
+                nombre: (() => {
+                
+                    const tipo = String(d.tipo_documento || "").toUpperCase();
+                
+                    const documentoMadre = documentosPorId.get(
+                        String(d.contrato_madre_id)
+                    );
+                
+                    if (tipo === "ANEXO") {
+                        return `Anexo ${d.numero_contrato || ""} para ${
+                            documentoMadre?.numero_contrato || "contrato"
+                        }`.trim();
+                    }
+                
+                    if (tipo === "FINIQUITO") {
+                        return `Finiquito ${d.numero_contrato || ""} para ${
+                            documentoMadre?.numero_contrato || "contrato"
+                        }`.trim();
+                    }
+                
+                    return `Contrato ${d.numero_contrato || ""}`.trim();
+                
+                })(),
+            
                 trabajador: [d.worker?.nombres, d.worker?.apellido_paterno, d.worker?.apellido_materno].filter(Boolean).join(" "),
                 rut: d.worker?.rut || "—",
                 empresa: d.empresa?.nombre || "—",
@@ -9372,10 +9396,28 @@ async function cargarHistorialDocumentos() {
         })[c]);
 
         const etiquetaTipo = tipo => {
+        
             const t = String(tipo || "").toUpperCase();
-            const clases = { CONTRATO: "contrato", ANEXO: "anexo", COMPLEMENTO: "complemento" };
-            const nombres = { CONTRATO: "Contrato", ANEXO: "Anexo", COMPLEMENTO: "Complemento" };
-            return `<span class="historial-tipo-badge ${clases[t] || "otro"}">${nombres[t] || escapar(t || "Otro")}</span>`;
+        
+            const clases = {
+                CONTRATO: "contrato",
+                ANEXO: "anexo",
+                FINIQUITO: "finiquito",
+                COMPLEMENTO: "complemento"
+            };
+        
+            const nombres = {
+                CONTRATO: "Contrato",
+                ANEXO: "Anexo",
+                FINIQUITO: "Finiquito",
+                COMPLEMENTO: "Complemento"
+            };
+        
+            return `
+                <span class="historial-tipo-badge ${clases[t] || "otro"}">
+                    ${nombres[t] || escapar(t || "Otro")}
+                </span>
+            `;
         };
 
         const etiquetaOrigen = origen => {
