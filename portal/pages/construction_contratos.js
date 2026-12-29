@@ -4998,6 +4998,8 @@ async function abrirModalFiniquito(contratoId) {
 
         botonVolverEditar.style.display = "inline-flex";
 
+        botonConfirmar.style.display = "inline-flex";
+
     };
 
 
@@ -5015,6 +5017,8 @@ async function abrirModalFiniquito(contratoId) {
         formularioFiniquito.style.display = "";
 
         botonVolverEditar.style.display = "none";
+
+        botonConfirmar.style.display = "none";
 
         botonValidar.style.display = "inline-flex";
 
