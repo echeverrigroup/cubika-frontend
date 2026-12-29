@@ -413,6 +413,7 @@ function renderPasoActual() {
 }
 
 
+
 function renderPaso1() {
 
     return ` 
@@ -2780,9 +2781,9 @@ if (tituloOriginal) {
     flex-direction: row;
     justify-content: space-between;
     align-items: flex-start;
-    gap: 10px;
+    gap: 5px;
     width: 100%;
-    margin-top: 4px;
+    margin-top: 3px;
     margin-bottom: 0;
     padding-bottom: 0;
 }
@@ -2798,10 +2799,10 @@ if (tituloOriginal) {
 
 .firma-espacio {
     position: relative;
-    height: 92px;
+    height: 102px;
     box-sizing: border-box;
     border-bottom: 1px solid #9CA3AF;
-    margin: 0 8px 8px;
+    margin: 0 5px 5px;
 }
 
 .firma-imagen-empleador {
@@ -2811,7 +2812,7 @@ if (tituloOriginal) {
     transform: translateX(-50%);
     display: block;
     max-width: 100%;
-    max-height: 90px;
+    max-height: 100px;
     width: auto;
     height: auto;
     object-fit: contain;
@@ -2826,7 +2827,7 @@ if (tituloOriginal) {
 .firma-rut {
     margin-top: 3px;
     font-size: 10px;
-    line-height: 1.2;
+    line-height: 1.1;
 }
 
 .firma-cargo {
