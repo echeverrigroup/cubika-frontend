@@ -345,6 +345,46 @@ async actualizarPdf(anexoId, pdfUrl) {
 
 
 
+async actualizarPdfFiniquito(finiquitoId, pdfPath) {
+
+    const clienteId = obtenerTenantIdActual();
+
+    if (clienteId == null) {
+        throw new Error(
+            "No se pudo determinar la empresa activa."
+        );
+    }
+
+    if (!finiquitoId || !pdfPath) {
+        throw new Error(
+            "Faltan datos para actualizar el PDF del finiquito."
+        );
+    }
+
+    const { data, error } = await supabase.rpc(
+        "actualizar_pdf_finiquito",
+        {
+            p_finiquito_id: finiquitoId,
+            p_pdf_url: pdfPath,
+            p_cliente_id: clienteId
+        }
+    );
+
+    if (error) {
+        console.error(
+            "Error al actualizar PDF del finiquito:",
+            error
+        );
+
+        throw error;
+    }
+
+    return data;
+},
+
+
+
+
 async actualizarPdfContrato(contratoId, pdfUrl) {
 
     const clienteId = obtenerTenantIdActual();
