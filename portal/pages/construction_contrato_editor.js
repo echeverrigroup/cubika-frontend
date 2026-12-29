@@ -2785,9 +2785,6 @@ if (tituloOriginal) {
     margin-top: 4px;
     margin-bottom: 0;
     padding-bottom: 0;
-
-    break-inside: avoid;
-    page-break-inside: avoid;
 }
 
 .firma-bloque {
@@ -2797,12 +2794,7 @@ if (tituloOriginal) {
     white-space: normal;
     overflow-wrap: anywhere;
     margin-bottom: 0;
-
-    break-inside: avoid;
-    page-break-inside: avoid;
 }
-
-
 
 .firma-espacio {
     position: relative;
@@ -2825,8 +2817,6 @@ if (tituloOriginal) {
     object-fit: contain;
 }
 
-
-
 .firma-nombre {
     font-weight: 700;
     line-height: 1.2;
@@ -2844,18 +2834,6 @@ if (tituloOriginal) {
     margin-bottom: 0;
     font-size: 10px;
     line-height: 1.2;
-}
-
-@media print {
-    .firmas-contenedor {
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
-
-    .firma-bloque {
-        break-inside: avoid;
-        page-break-inside: avoid;
-    }
 }
 
 
