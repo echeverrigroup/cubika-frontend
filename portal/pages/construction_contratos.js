@@ -4938,6 +4938,17 @@ async function abrirModalFiniquito(contratoId) {
                         Volver a editar
                     </button>
 
+                    
+                    <button
+                        type="button"
+                        class="btn-cubika-green"
+                        id="btnConfirmarFiniquito"
+                        style="display:none;"
+                    >
+                        Confirmar finiquito
+                    </button>
+
+
                     <button
                         type="button"
                         class="btn-cubika-green"
@@ -4967,6 +4978,7 @@ async function abrirModalFiniquito(contratoId) {
 
     const botonValidar = modal.querySelector("#btnValidarFiniquito");
     const botonVolverEditar = modal.querySelector("#btnVolverEditarFiniquito");
+    const botonConfirmar = modal.querySelector("#btnConfirmarFiniquito");
 
     const mostrarVistaPrevia = pdfBlob => {
 
@@ -5506,6 +5518,365 @@ async function abrirModalFiniquito(contratoId) {
             }
 
         });
+
+
+    
+    // =====================================================
+    // CONFIRMAR Y PERSISTIR FINIQUITO
+    // =====================================================
+
+    botonConfirmar.addEventListener("click", async () => {
+
+        if (!finiquitoPendiente?.pdfBlob) {
+            alert("No existe un PDF de finiquito preparado para confirmar.");
+            return;
+        }
+
+        if (String(finiquitoPendiente.contrato_id) !== String(contrato.id)) {
+            alert("El documento pendiente no corresponde al contrato seleccionado.");
+            return;
+        }
+
+        botonConfirmar.disabled = true;
+        botonConfirmar.textContent = "Guardando finiquito...";
+
+        try {
+
+            // 1. Recuperar los datos pendientes.
+            const pendiente = finiquitoPendiente;
+
+            const pdfBlob = pendiente.pdfBlob;
+
+            // Mantener un mismo lote para todos los eventos.
+            pendiente.lote_id ??= crypto.randomUUID();
+
+
+            // -------------------------------------------------
+            // 2. Crear el registro FINIQUITO (solo una vez).
+            // -------------------------------------------------
+
+            if (!pendiente.registro_id) {
+
+                const [
+                    numeroFiniquito,
+                    estadoGenerado,
+                    plantilla
+                ] = await Promise.all([
+
+                    documentNumberService.generarNumeroDocumento(
+                        contrato.cliente_id,
+                        "FIN"
+                    ),
+
+                    estadosContratoService.getByCodigo("GENERADO"),
+
+                    plantillasDocumentoService.getById(
+                        pendiente.plantilla_id
+                    )
+
+                ]);
+
+                if (!estadoGenerado?.id) {
+                    throw new Error(
+                        "No se encontró el estado GENERADO."
+                    );
+                }
+
+                if (!plantilla) {
+                    throw new Error(
+                        "No fue posible recuperar la plantilla del finiquito."
+                    );
+                }
+
+                const causalTermino = [
+                    pendiente.causal?.articulo,
+                    pendiente.causal?.nombre,
+                    pendiente.subcausal?.nombre
+                ]
+                    .filter(Boolean)
+                    .join(" - ");
+
+                const registroFiniquito = {
+
+                    cliente_id: contrato.cliente_id,
+
+                    worker_id: contrato.worker_id,
+
+                    empresa_id: contrato.empresa_id,
+
+                    obra_id: contrato.obra_id,
+
+                    cargo_id: contrato.cargo_id,
+
+                    tipo_contrato_id: contrato.tipo_contrato_id,
+
+                    plantilla_id: pendiente.plantilla_id,
+
+                    numero_contrato: numeroFiniquito,
+
+                    fecha_inicio: contrato.fecha_inicio,
+
+                    fecha_termino: pendiente.fecha_termino_efectiva,
+
+                    sueldo: contrato.sueldo,
+
+                    jornada_id: contrato.jornada_id,
+
+                    distribucion_horaria:
+                        contrato.distribucion_horaria,
+
+                    causal_termino: causalTermino,
+
+                    observaciones: pendiente.texto_libre,
+
+                    contenido_html: pendiente.contenido_html,
+
+                    variables: pendiente.variables,
+
+                    estado_id: estadoGenerado.id,
+
+                    tipo_documento: "FINIQUITO",
+
+                    contrato_madre_id: contrato.id
+
+                };
+
+
+                const finiquitoCreado =
+                    await contratosGeneradosService.create(
+                        registroFiniquito
+                    );
+
+                if (!finiquitoCreado?.id) {
+                    throw new Error(
+                        "El registro fue creado, pero no se obtuvo su identificador."
+                    );
+                }
+
+                // Guardar inmediatamente el ID para evitar duplicados
+                // si una etapa posterior falla.
+                pendiente.registro_id = finiquitoCreado.id;
+
+                pendiente.numero_finiquito = numeroFiniquito;
+
+                pendiente.plantilla_nombre = plantilla.nombre;
+
+                pendiente.empresa_id = finiquitoCreado.empresa_id;
+
+                pendiente.worker_id = finiquitoCreado.worker_id;
+
+            }
+
+
+            // -------------------------------------------------
+            // 3. Subir el PDF revisado a Storage.
+            // -------------------------------------------------
+
+            if (!pendiente.pdf_path) {
+
+                const upload = await storageService.uploadContrato({
+
+                    empresaId: contrato.empresa_id,
+
+                    workerId: contrato.worker_id,
+
+                    contratoId: pendiente.registro_id,
+
+                    pdfBlob,
+
+                    nombreArchivo: "finiquito.pdf"
+
+                });
+
+                if (!upload?.path) {
+                    throw new Error(
+                        "No se obtuvo la ruta del PDF en Storage."
+                    );
+                }
+
+                pendiente.pdf_path = upload.path;
+
+            }
+
+
+            // -------------------------------------------------
+            // 4. Registrar la ruta mediante la RPC específica.
+            // -------------------------------------------------
+
+            if (!pendiente.pdf_guardado) {
+
+                await contratosGeneradosService.actualizarPdfFiniquito(
+                    pendiente.registro_id,
+                    pendiente.pdf_path
+                );
+
+                pendiente.pdf_guardado = true;
+
+            }
+
+
+            // -------------------------------------------------
+            // 5. Marcar el contrato original como FINIQUITADO.
+            // -------------------------------------------------
+
+            if (!pendiente.contrato_marcado) {
+
+                await contratosGeneradosService.marcarFiniquitado(
+                    contrato.id,
+                    pendiente.registro_id
+                );
+
+                pendiente.contrato_marcado = true;
+
+            }
+
+
+            // -------------------------------------------------
+            // 6. Registrar eventos documentales.
+            // -------------------------------------------------
+
+            const datosEvento = {
+
+                cliente_id: contrato.cliente_id,
+
+                lote_id: pendiente.lote_id,
+
+                contrato_id: contrato.id,
+
+                plantilla_id: pendiente.plantilla_id,
+
+                empresa_id: contrato.empresa_id,
+
+                worker_id: contrato.worker_id,
+
+                tipo_documento: "FINIQUITO",
+
+                nombre_documento:
+                    `Finiquito ${pendiente.numero_finiquito} - ${pendiente.plantilla_nombre}`
+
+            };
+
+
+            if (!pendiente.evento_generado) {
+
+                try {
+
+                    await documentosGeneradosEventosService.registrarGeneracion(
+                        datosEvento
+                    );
+
+                    pendiente.evento_generado = true;
+
+                } catch (error) {
+
+                    console.error(
+                        "No fue posible registrar la generación del finiquito:",
+                        error
+                    );
+
+                }
+
+            }
+
+
+            // -------------------------------------------------
+            // 7. Descargar el PDF aprobado.
+            // -------------------------------------------------
+
+            const downloadUrl = URL.createObjectURL(pdfBlob);
+
+            const enlace = document.createElement("a");
+
+            enlace.href = downloadUrl;
+
+            enlace.download =
+                `finiquito-${pendiente.numero_finiquito}.pdf`;
+
+            document.body.appendChild(enlace);
+
+            enlace.click();
+
+            enlace.remove();
+
+            setTimeout(() => {
+                URL.revokeObjectURL(downloadUrl);
+            }, 1000);
+
+
+            // -------------------------------------------------
+            // 8. Registrar evento de descarga.
+            // -------------------------------------------------
+
+            if (!pendiente.evento_descarga) {
+
+                try {
+
+                    await documentosGeneradosEventosService.registrarDescarga(
+                        datosEvento
+                    );
+
+                    pendiente.evento_descarga = true;
+
+                } catch (error) {
+
+                    console.error(
+                        "No fue posible registrar la descarga del finiquito:",
+                        error
+                    );
+
+                }
+
+            }
+
+
+            // -------------------------------------------------
+            // 9. Cerrar y actualizar la interfaz.
+            // -------------------------------------------------
+
+            const numeroFinal = pendiente.numero_finiquito;
+
+            finiquitoPendiente = null;
+
+            cerrar();
+
+            mostrarConfirmacionExito({
+
+                titulo: "Finiquito generado exitosamente",
+
+                mensaje:
+                    "El finiquito fue generado, almacenado y asociado correctamente al contrato del trabajador.",
+
+                detalleEtiqueta: "Número de finiquito",
+
+                detalleValor: numeroFinal,
+
+                botonTexto: "Entendido"
+
+            });
+
+            await cargarContratosGenerados(true);
+
+
+        } catch (error) {
+
+            console.error(
+                "Error al confirmar el finiquito:",
+                error
+            );
+
+            alert(
+                "No fue posible completar la persistencia del finiquito. " +
+                (error.message ?? "Revisa la consola para más detalles.")
+            );
+
+            botonConfirmar.disabled = false;
+            botonConfirmar.textContent = "Reintentar confirmación";
+
+        }
+
+    });
+
+    
 
 }
 
