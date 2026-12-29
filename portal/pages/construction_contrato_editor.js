@@ -2674,7 +2674,7 @@ if (tituloOriginal) {
         display: table;
         width: 100%;
         table-layout: fixed;
-        margin: 2px 0 0 0 !important;
+        margin: 0 0 0 0 !important;
         padding: 0 !important;
         page-break-inside: avoid;
         line-height: 1;
@@ -2695,8 +2695,8 @@ if (tituloOriginal) {
 
     .contrato-logo img {
     display: block;
-    max-width: 260px;
-    max-height: 130px;
+    max-width: 240px;
+    max-height: 120px;
     width: auto;
     height: auto;
     object-fit: contain;
