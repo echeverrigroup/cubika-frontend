@@ -4847,7 +4847,35 @@ async function abrirModalFiniquito(contratoId) {
 
                     </section>
 
-                </form>
+                                </form>
+
+                <!-- VISTA PREVIA DEL FINIQUITO -->
+
+                <div
+                    id="vistaPreviaFiniquito"
+                    style="
+                        display:none;
+                        width:100%;
+                        height:100%;
+                        min-height:600px;
+                        flex-direction:column;
+                    "
+                >
+
+                    <iframe
+                        id="visorPdfFiniquito"
+                        title="Vista previa del finiquito"
+                        style="
+                            width:100%;
+                            flex:1;
+                            min-height:600px;
+                            border:1px solid #e5e7eb;
+                            border-radius:8px;
+                            background:#f3f4f6;
+                        "
+                    ></iframe>
+
+                </div>
 
             </div>
 
@@ -4892,15 +4920,24 @@ async function abrirModalFiniquito(contratoId) {
                 <!-- BOTONES -->
             
                 <div style="display:flex; gap:8px;">
-            
+
                     <button
                         type="button"
                         class="btn-cubika-secondary"
                         data-cerrar-finiquito
                     >
-                        Cancelar
+                        Cerrar
                     </button>
-            
+
+                    <button
+                        type="button"
+                        class="btn-cubika-secondary"
+                        id="btnVolverEditarFiniquito"
+                        style="display:none;"
+                    >
+                        Volver a editar
+                    </button>
+
                     <button
                         type="button"
                         class="btn-cubika-green"
@@ -4908,7 +4945,7 @@ async function abrirModalFiniquito(contratoId) {
                     >
                         Validar datos
                     </button>
-            
+
                 </div>
             
             </div>
@@ -4920,9 +4957,73 @@ async function abrirModalFiniquito(contratoId) {
     document.body.appendChild(modal);
 
 
+        // Control de la vista previa del finiquito.
+
+    let pdfPreviewUrl = null;
+
+    const formularioFiniquito = modal.querySelector("#formFiniquito");
+    const vistaPreviaFiniquito = modal.querySelector("#vistaPreviaFiniquito");
+    const visorPdfFiniquito = modal.querySelector("#visorPdfFiniquito");
+
+    const botonValidar = modal.querySelector("#btnValidarFiniquito");
+    const botonVolverEditar = modal.querySelector("#btnVolverEditarFiniquito");
+
+    const mostrarVistaPrevia = pdfBlob => {
+
+        if (pdfPreviewUrl) {
+            URL.revokeObjectURL(pdfPreviewUrl);
+        }
+
+        pdfPreviewUrl = URL.createObjectURL(pdfBlob);
+
+        visorPdfFiniquito.src = pdfPreviewUrl;
+
+        formularioFiniquito.style.display = "none";
+
+        vistaPreviaFiniquito.style.display = "flex";
+
+        botonValidar.style.display = "none";
+
+        botonVolverEditar.style.display = "inline-flex";
+
+    };
+
+
+    const volverAEditar = () => {
+
+        visorPdfFiniquito.src = "about:blank";
+
+        if (pdfPreviewUrl) {
+            URL.revokeObjectURL(pdfPreviewUrl);
+            pdfPreviewUrl = null;
+        }
+
+        vistaPreviaFiniquito.style.display = "none";
+
+        formularioFiniquito.style.display = "";
+
+        botonVolverEditar.style.display = "none";
+
+        botonValidar.style.display = "inline-flex";
+
+    };
+
+
+    botonVolverEditar.addEventListener("click", volverAEditar);
+
+
     // Cierre del modal.
 
-    const cerrar = () => modal.remove();
+    const cerrar = () => {
+
+        if (pdfPreviewUrl) {
+            URL.revokeObjectURL(pdfPreviewUrl);
+            pdfPreviewUrl = null;
+        }
+
+        modal.remove();
+
+    };
 
     modal.querySelector(".cubika-modal-close")
         .addEventListener("click", cerrar);
@@ -5378,11 +5479,10 @@ async function abrirModalFiniquito(contratoId) {
                     finiquitoPendiente
                 );
             
-                // Por ahora, abrir el PDF para verificar su contenido.
-                const pdfUrl = URL.createObjectURL(pdfBlob);
-            
-                window.open(pdfUrl, "_blank");
-            
+            // Mostrar el PDF dentro del modal.
+
+                mostrarVistaPrevia(pdfBlob);
+
                 boton.disabled = false;
                 boton.textContent = "Validar datos";
             
