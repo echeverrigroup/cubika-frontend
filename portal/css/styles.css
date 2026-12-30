@@ -6644,15 +6644,6 @@ align-self: flex-start;
     box-sizing: border-box;
 
     background-color: #fff;
-   background-image: repeating-linear-gradient(
-        to bottom,
-        transparent 0,
-        transparent calc(297mm - 8mm),
-        #d5dce5 calc(297mm - 8mm),
-        #d5dce5 297mm
-    );
-    background-origin: border-box;
-    background-clip: border-box;
 
     border: 1px solid #e5e7eb;
     box-shadow: 0 3px 12px rgba(15, 23, 42, 0.10);
@@ -6770,6 +6761,7 @@ align-self: flex-start;
  * Cada separador ocupa una referencia visual de 20 mm:
  * 8 mm de franja y 12 mm de espacio posterior.
  */
+
 .editor-paginacion-separador {
     position: absolute;
     left: 0;
@@ -6778,10 +6770,12 @@ align-self: flex-start;
 
     background: linear-gradient(
         to bottom,
-        #e2e8f0 0mm,
-        #cbd5e1 1mm,
-        #e2e8f0 8mm,
-        transparent 8mm,
-        transparent 20mm
+        #f1f5f9 0,
+        #f1f5f9 calc(6mm - 1px),
+        #cbd5e1 calc(6mm - 1px),
+        #cbd5e1 6mm,
+        #e2e8f0 6mm,
+        #e2e8f0 16mm
     );
 }
+
