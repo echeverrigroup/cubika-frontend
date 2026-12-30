@@ -333,19 +333,7 @@ async function cargarPlantillas() {
 
                             </button>
 
-                            ${
-                            formatoDocx
-                                ? `
-                                    <button
-                                        type="button"
-                                        class="btn-primary btn-descargar-docx"
-                                        data-id="${plantilla.id}"
-                                    >
-                                        Descargar
-                                    </button>
-                                `
-                                : ""
-                        }
+                           
 
                             <button
                                 type="button"
@@ -361,6 +349,20 @@ async function cargarPlantillas() {
                                     : "Activar"}
 
                             </button>
+
+                             ${
+                            formatoDocx
+                                ? `
+                                    <button
+                                        type="button"
+                                        class="btn-primary btn-descargar-docx"
+                                        data-id="${plantilla.id}"
+                                    >
+                                        Descargar
+                                    </button>
+                                `
+                                : ""
+                        }
 
                         </td>
 
