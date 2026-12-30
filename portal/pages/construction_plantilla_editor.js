@@ -604,7 +604,19 @@ export async function renderConstructionPlantillaEditor(id = null) {
                 : ""
         }>
 
-        <h2>Contenido</h2>
+        <div class="editor-contenido-heading">
+            <h2>Contenido</h2>
+            <button
+                type="button"
+                id="btnToggleBibliotecaVariables"
+                class="editor-biblioteca-toggle"
+                aria-controls="bibliotecaVariablesSidebar"
+                aria-expanded="true"
+                title="Ocultar Biblioteca de Variables">
+                <span class="editor-biblioteca-toggle-icon" aria-hidden="true">‹</span>
+                <span class="editor-biblioteca-toggle-text">Ocultar variables</span>
+            </button>
+        </div>
 
         <div class="editor-documento-toolbar" role="toolbar" aria-label="Formato del documento">
             <button type="button" class="editor-formato-btn" data-command="bold" title="Negrita"><strong>N</strong></button>
@@ -798,6 +810,7 @@ export async function renderConstructionPlantillaEditor(id = null) {
             : null;
     
     inicializarBibliotecaVariables();
+    inicializarControlBibliotecaVariables();
 
     inicializarConfiguracionAnexo();
     
@@ -1084,6 +1097,45 @@ function volverListadoPlantillas() {
 
 
 
+function inicializarControlBibliotecaVariables() {
+
+    const boton = document.getElementById("btnToggleBibliotecaVariables");
+    const layout = document.querySelector(".editor-layout");
+
+    if (!boton || !layout) return;
+
+    boton.addEventListener("click", () => {
+
+        const bibliotecaOculta = layout.classList.toggle(
+            "biblioteca-oculta"
+        );
+
+        boton.setAttribute(
+            "aria-expanded",
+            String(!bibliotecaOculta)
+        );
+
+        boton.title = bibliotecaOculta
+            ? "Mostrar Biblioteca de Variables"
+            : "Ocultar Biblioteca de Variables";
+
+        const icono = boton.querySelector(
+            ".editor-biblioteca-toggle-icon"
+        );
+
+        const texto = boton.querySelector(
+            ".editor-biblioteca-toggle-text"
+        );
+
+        if (icono) icono.textContent = bibliotecaOculta ? "›" : "‹";
+        if (texto) texto.textContent = bibliotecaOculta
+            ? "Mostrar variables"
+            : "Ocultar variables";
+
+    });
+}
+
+
 function inicializarBibliotecaVariables() {
 
     const tipoDocumento = document.getElementById("tipo_documento");
@@ -1211,7 +1263,7 @@ function cargarEstilosDocumentalesCompartidos() {
     const link = document.createElement("link");
     link.id = id;
     link.rel = "stylesheet";
-    link.href = new URL("../css/document-print.css", import.meta.url).href;
+    link.href = new URL("../../css/document-print.css", import.meta.url).href;
     document.head.appendChild(link);
 }
 
