@@ -606,17 +606,30 @@ export async function renderConstructionPlantillaEditor(id = null) {
 
         <h2>Contenido</h2>
 
-        <textarea
-            id="contenido"
-            class="cubika-input"
-            style="
-                margin-top:10px;
-                min-height:650px;
-                resize:vertical;
-                font-family:Consolas, monospace;
-                line-height:1.6;
-            "
-        >${plantilla?.contenido ?? ""}</textarea>
+        <div class="editor-documento-toolbar" role="toolbar" aria-label="Formato del documento">
+            <button type="button" class="editor-formato-btn" data-command="bold" title="Negrita"><strong>N</strong></button>
+            <button type="button" class="editor-formato-btn" data-command="italic" title="Cursiva"><em>K</em></button>
+            <button type="button" class="editor-formato-btn" data-command="underline" title="Subrayado"><u>S</u></button>
+            <span class="editor-formato-separador" aria-hidden="true"></span>
+            <button type="button" class="editor-formato-btn" data-command="justifyLeft" title="Alinear a la izquierda">☰</button>
+            <button type="button" class="editor-formato-btn" data-command="justifyCenter" title="Centrar">≡</button>
+            <button type="button" class="editor-formato-btn" data-command="justifyRight" title="Alinear a la derecha">☷</button>
+            <button type="button" class="editor-formato-btn" data-command="justifyFull" title="Justificar">▤</button>
+            <span class="editor-formato-separador" aria-hidden="true"></span>
+            <button type="button" class="editor-formato-btn" data-command="insertUnorderedList" title="Lista con viñetas">• Lista</button>
+            <button type="button" class="editor-formato-btn" data-command="insertOrderedList" title="Lista numerada">1. Lista</button>
+        </div>
+
+        <div class="editor-documento-hoja-contenedor">
+            <div
+                id="contenido"
+                class="editor-documento-hoja"
+                contenteditable="true"
+                role="textbox"
+                aria-multiline="true"
+                aria-label="Contenido de la plantilla"
+                spellcheck="true"></div>
+        </div>
 
     </div>
 
@@ -761,7 +774,7 @@ export async function renderConstructionPlantillaEditor(id = null) {
 
     `;
 
-
+    inicializarEditorDocumento(plantilla?.contenido ?? "");
 
     window.__plantillaDocxActual =
         plantilla?.formato_contenido === "DOCX"
@@ -1177,55 +1190,84 @@ function inicializarVariables() {
 
 
 
-function insertarVariable(variable) {
-    
+function inicializarEditorDocumento(contenidoInicial = "") {
 
-    const textarea =
-        document.getElementById("contenido");
+    const editor = document.getElementById("contenido");
+    if (!editor) return;
 
-    if (!textarea)
-        return;
+    const contenido = String(contenidoInicial ?? "");
+    const pareceHTML = /<\/?[a-z][\s\S]*?>/i.test(contenido);
 
+    if (pareceHTML) {
+        // Las plantillas HTML existentes se conservan como marcado.
+        editor.innerHTML = contenido;
+    } else {
+        // Las plantillas antiguas de texto plano se convierten en párrafos,
+        // manteniendo el texto literal y sus saltos de línea.
+        editor.replaceChildren();
+        contenido.split(/\r?\n/).forEach(linea => {
+            const parrafo = document.createElement("p");
+            parrafo.textContent = linea || "\u00a0";
+            editor.appendChild(parrafo);
+        });
+    }
 
-    const inicio =
-        textarea.selectionStart;
+    editor.querySelectorAll("p").forEach(parrafo => {
+        if (!parrafo.hasAttribute("style")) {
+            parrafo.style.margin = "0";
+        }
+    });
 
-    const fin =
-        textarea.selectionEnd;
+    document
+        .querySelectorAll(".editor-formato-btn[data-command]")
+        .forEach(boton => {
+            boton.addEventListener("mousedown", evento => {
+                // Evita que el botón quite el foco y la selección del documento.
+                evento.preventDefault();
+            });
 
-
-    const texto =
-        textarea.value;
-
-
-    textarea.value =
-
-        texto.substring(0, inicio)
-
-        +
-
-        variable
-
-        +
-
-        texto.substring(fin);
-
-
-    textarea.focus();
-
-
-    const posicion =
-
-        inicio + variable.length;
-
-
-    textarea.selectionStart =
-        posicion;
-
-    textarea.selectionEnd =
-        posicion;
-
+            boton.addEventListener("click", () => {
+                editor.focus();
+                document.execCommand(boton.dataset.command, false, null);
+            });
+        });
 }
+
+
+function insertarVariable(variable) {
+
+    const editor = document.getElementById("contenido");
+    if (!editor) return;
+
+    editor.focus();
+
+    const seleccion = window.getSelection();
+    let rango = null;
+
+    if (seleccion && seleccion.rangeCount > 0) {
+        const rangoActual = seleccion.getRangeAt(0);
+        if (editor.contains(rangoActual.commonAncestorContainer)) {
+            rango = rangoActual;
+        }
+    }
+
+    if (!rango) {
+        rango = document.createRange();
+        rango.selectNodeContents(editor);
+        rango.collapse(false);
+    }
+
+    rango.deleteContents();
+
+    const nodoVariable = document.createTextNode(variable);
+    rango.insertNode(nodoVariable);
+    rango.setStartAfter(nodoVariable);
+    rango.collapse(true);
+
+    seleccion.removeAllRanges();
+    seleccion.addRange(rango);
+}
+
 
 
 function mostrarErrorEditor(
@@ -1296,7 +1338,7 @@ async function guardarPlantilla(id = null) {
 
     const contenidoHTML = document
         .getElementById("contenido")
-        .value
+        .innerHTML
         .trim();
 
     const archivoDocx = document
