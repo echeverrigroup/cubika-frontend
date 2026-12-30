@@ -1263,7 +1263,7 @@ function cargarEstilosDocumentalesCompartidos() {
     const link = document.createElement("link");
     link.id = id;
     link.rel = "stylesheet";
-    link.href = new URL("../../css/document-print.css", import.meta.url).href;
+    link.href = new URL("../css/document-print.css", import.meta.url).href;
     document.head.appendChild(link);
 }
 
