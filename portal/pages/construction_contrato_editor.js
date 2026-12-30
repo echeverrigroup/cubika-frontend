@@ -3335,7 +3335,10 @@ async function aprobarYGenerarContrato() {
 
             empresa_id:
                 contratoActual.empresa_id,
-
+            
+            constructora_id:
+                contratoActual.constructora_id,
+            
             obra_id:
                 contratoActual.obra_id,
 
@@ -3643,29 +3646,101 @@ async function mostrarModalSeleccionDocumentos(
     contratoGenerado
 ) {
 
+    
     let complementos;
-
+    
     try {
-
-        complementos =
-            await plantillasDocumentoService
-                .getComplementos();
-
+        // Obtener las plantillas complementarias.
+        const plantillasComplementarias =
+            await plantillasDocumentoService.getComplementos();
+    
+        // Recuperar las asociaciones de constructoras y cargos.
+        const [
+            asociacionesConstructoras,
+            asociacionesCargos
+        ] = await Promise.all([
+            plantillasDocumentoService
+                .getTodasLasAsociacionesConstructoras(),
+    
+            plantillasDocumentoService
+                .getTodasLasAsociacionesCargos()
+        ]);
+    
+        // Indexar asociaciones por plantilla.
+        const constructorasPorPlantilla = new Map();
+        const cargosPorPlantilla = new Map();
+    
+        for (const asociacion of asociacionesConstructoras) {
+            const plantillaId = String(asociacion.plantilla_id);
+    
+            if (!constructorasPorPlantilla.has(plantillaId)) {
+                constructorasPorPlantilla.set(
+                    plantillaId,
+                    new Set()
+                );
+            }
+    
+            constructorasPorPlantilla
+                .get(plantillaId)
+                .add(String(asociacion.constructora_id));
+        }
+    
+        for (const asociacion of asociacionesCargos) {
+            const plantillaId = String(asociacion.plantilla_id);
+    
+            if (!cargosPorPlantilla.has(plantillaId)) {
+                cargosPorPlantilla.set(
+                    plantillaId,
+                    new Set()
+                );
+            }
+    
+            cargosPorPlantilla
+                .get(plantillaId)
+                .add(String(asociacion.cargo_id));
+        }
+    
+        // Filtrar según la constructora y el cargo del contrato.
+        complementos = plantillasComplementarias.filter(complemento => {
+    
+            const constructorasPermitidas =
+                constructorasPorPlantilla.get(String(complemento.id));
+    
+            const cargosPermitidos =
+                cargosPorPlantilla.get(String(complemento.id));
+    
+            const constructoraAutorizada =
+                !constructorasPermitidas ||
+                constructorasPermitidas.size === 0 ||
+                constructorasPermitidas.has(
+                    String(contratoGenerado.constructora_id)
+                );
+    
+            const cargoAutorizado =
+                !cargosPermitidos ||
+                cargosPermitidos.size === 0 ||
+                cargosPermitidos.has(
+                    String(contratoGenerado.cargo_id)
+                );
+    
+            return constructoraAutorizada && cargoAutorizado;
+        });
+    
     }
     catch (error) {
-
+    
         console.error(
             "Error cargando complementos:",
             error
         );
-
+    
         alert(
             "No fue posible cargar los documentos complementarios."
         );
-
+    
         return;
-
     }
+
 
 
     const complementosHtml =
