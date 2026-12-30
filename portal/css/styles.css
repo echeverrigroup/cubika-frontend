@@ -4236,6 +4236,7 @@ EDITOR DOCUMENTAL
     overflow: auto;
     overscroll-behavior: contain;
     position: relative;
+    margin-left: 0;
 }
 
 .contratos-table-scroll .cubika-table {
