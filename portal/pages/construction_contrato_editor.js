@@ -2652,9 +2652,6 @@ if (tituloOriginal) {
         ? `<div class="contrato-empresa">${nombreEmpresa}</div>`
         : "";
 
-    const fontSizeDocumento =
-        tipoDocumentoNormalizado === "FINIQUITO" ? "12px" : "14px";
-
     return `
 <!DOCTYPE html>
 <html lang="es">
@@ -2665,187 +2662,12 @@ if (tituloOriginal) {
 
 <style>
     ${css}
-
-    .document-print {
-        font-size: ${fontSizeDocumento} !important;
-    }
-
-    /* Encabezado: logo y títulos */
-    
-    .contrato-encabezado {
-        display: table;
-        width: 100%;
-        table-layout: fixed;
-        margin: 0 0 0 0 !important;
-        padding: 0 !important;
-        page-break-inside: avoid;
-        line-height: 1;
-    }
-
-    .contrato-encabezado {
-        white-space: normal;
-    }
-    
-    .contrato-logo,
-    .contrato-titulos {
-        display: table-cell;
-        vertical-align: middle;
-        padding: 0 !important;
-        margin: 0 !important;
-        
-    }
-
-    .contrato-logo img {
-    display: block;
-    max-width: 240px;
-    max-height: 120px;
-    width: auto;
-    height: auto;
-    object-fit: contain;
-    object-position: left center;
-    margin: 0 !important;
-}
-
-.contrato-titulos {
-    width: 55%;
-    text-align: right;
-    line-height: 1.5;
-    white-space: normal;
-    margin: 0 !important
-}
-
-
-
-  .contrato-titulo {
-    margin: 0 !important;
-    padding: 0 !important;
-    font-size: 14px;
-    font-weight: 700;
-    line-height: 1.75;
-}
-
-.contrato-empresa {
-    margin: 0 !important;
-    padding: 0 !important;
-    font-size: 10px;
-    font-weight: 600;
-    line-height: 1.2;
-    color: #D1D5DB;
-}
-
-
-.contrato-separador {
-    display: block;
-    width: 100%;
-    height: 0;
-    box-sizing: border-box;
-    border: 0;
-    border-top: 1px solid #D1D5DB;
-    margin: 8px 0 0 auto;
-    padding: 0;
-}
-
-
-.contrato-cuerpo {
-    margin: 0 !important;
-    padding: 0 !important;
-    text-indent: 0 !important;
-    
-    text-align: left !important;
-}
-
-.contrato-cuerpo * {
-    margin-left: 0 !important;
-    padding-left: 0 !important;
-    text-indent: 0 !important;
-}
-
-    /* Cuerpo: comienza inmediatamente después del encabezado */
-    .contrato-cuerpo {
-    margin: 0 !important;
-    padding: 0 !important;
-    white-space: pre-wrap;
-}
-
-.contrato-cuerpo > p:first-child {
-    text-indent: 0 !important;
-    margin-left: 0 !important;
-    padding-left: 0 !important;
-}
-
-
-
-/* Bloques de firma del documento */
-
-.firmas-contenedor {
-    display: flex;
-    flex-direction: row;
-    justify-content: space-between;
-    align-items: flex-start;
-    gap: 5px;
-    width: 100%;
-    margin-top: 3px;
-    margin-bottom: 0;
-    padding-bottom: 0;
-}
-
-.firma-bloque {
-    flex: 1 1 0;
-    min-width: 0;
-    text-align: center;
-    white-space: normal;
-    overflow-wrap: anywhere;
-    margin-bottom: 0;
-}
-
-.firma-espacio {
-    position: relative;
-    height: 102px;
-    box-sizing: border-box;
-    border-bottom: 1px solid #9CA3AF;
-    margin: 0 5px 5px;
-}
-
-.firma-imagen-empleador {
-    position: absolute;
-    bottom: 2px;
-    left: 50%;
-    transform: translateX(-50%);
-    display: block;
-    max-width: 100%;
-    max-height: 100px;
-    width: auto;
-    height: auto;
-    object-fit: contain;
-}
-
-.firma-nombre {
-    font-weight: 700;
-    line-height: 1.2;
-    overflow-wrap: anywhere;
-}
-
-.firma-rut {
-    margin-top: 3px;
-    font-size: 10px;
-    line-height: 1.1;
-}
-
-.firma-cargo {
-    margin-top: 3px;
-    margin-bottom: 0;
-    font-size: 10px;
-    
-}
-
-
-    
 </style>
 
 </head>
 
 <body>
-    <main class="document-print">
+    <main class="document-print document-print--${tipoDocumentoNormalizado.toLowerCase()}">
         <header class="contrato-encabezado">
             ${logoHtml}
     
@@ -4573,5 +4395,3 @@ function agregarDistribucionHoraria(
         );
 
 }
-
-
