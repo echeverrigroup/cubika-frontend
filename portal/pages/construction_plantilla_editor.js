@@ -621,14 +621,27 @@ export async function renderConstructionPlantillaEditor(id = null) {
         </div>
 
         <div class="editor-documento-hoja-contenedor">
-            <div
-                id="contenido"
-                class="editor-documento-hoja"
-                contenteditable="true"
-                role="textbox"
-                aria-multiline="true"
-                aria-label="Contenido de la plantilla"
-                spellcheck="true"></div>
+            <div class="document-print editor-documento-pagina">
+                <div class="contrato-encabezado editor-encabezado-representativo" contenteditable="false" aria-label="Encabezado representativo del documento">
+                    <div class="contrato-logo editor-logo-placeholder">
+                        <span class="editor-logo-icon" aria-hidden="true">▧</span>
+                        <span>LOGO</span>
+                    </div>
+                    <div class="contrato-titulos">
+                        <div class="contrato-titulo">NOMBRE DEL DOCUMENTO</div>
+                        <div class="contrato-empresa">NOMBRE DE LA EMPRESA</div>
+                    </div>
+                </div>
+                <div class="contrato-separador" aria-hidden="true"></div>
+                <div
+                    id="contenido"
+                    class="editor-documento-hoja contrato-cuerpo"
+                    contenteditable="true"
+                    role="textbox"
+                    aria-multiline="true"
+                    aria-label="Contenido de la plantilla"
+                    spellcheck="true"></div>
+            </div>
         </div>
 
     </div>
@@ -1190,7 +1203,22 @@ function inicializarVariables() {
 
 
 
+
+function cargarEstilosDocumentalesCompartidos() {
+    const id = "cubika-document-print-css";
+    if (document.getElementById(id)) return;
+
+    const link = document.createElement("link");
+    link.id = id;
+    link.rel = "stylesheet";
+    link.href = new URL("../../css/document-print.css", import.meta.url).href;
+    document.head.appendChild(link);
+}
+
+
 function inicializarEditorDocumento(contenidoInicial = "") {
+
+    cargarEstilosDocumentalesCompartidos();
 
     const editor = document.getElementById("contenido");
     if (!editor) return;
