@@ -703,6 +703,23 @@ contratosTodos
 
     });
 
+    // Agrupar los finiquitos por contrato madre.
+    const finiquitosPorContrato = new Map();
+    
+    contratosTodos
+        .filter(documento =>
+            documento.tipo_documento === "FINIQUITO" &&
+            documento.contrato_madre_id
+        )
+        .forEach(finiquito => {
+    
+            finiquitosPorContrato.set(
+                String(finiquito.contrato_madre_id),
+                finiquito
+            );
+    
+        });
+
 // Calcular las condiciones vigentes de cada contrato.
     const contratos = contratosTodos
         .filter(documento =>
@@ -738,7 +755,8 @@ contratosTodos
                 obra_actual: obraActual,
                 constructora_actual: obraActual?.constructora ?? null,
                 tipo_contrato_actual: tipoContratoActual,
-                evolucion_contractual: evolucion
+                evolucion_contractual: evolucion,
+                finiquito: finiquitosPorContrato.get(String(contrato.id)) ?? null
             };
     
         });
@@ -854,6 +872,8 @@ contratosTodos
                                     determinarEstadoContrato(
                                         contrato
                                     );
+
+                                const estaFiniquitado = codigoEstado === "FINIQUITADO";
                         
                                 const trabajador =
                         
@@ -966,65 +986,66 @@ contratosTodos
                                             </button>
                                     
                                     
-                                                                                        <!-- DOCUMENTOS Y ANEXOS -->
-                                            <div class="cubika-more-wrapper">
-
+                                 <!-- DOCUMENTOS Y ANEXOS -->
+                            ${
+                                !estaFiniquitado
+                                    ? `
+                                        <div class="cubika-more-wrapper">
+                            
+                                            <button
+                                                type="button"
+                                                class="cubika-action"
+                                                data-action="anexo-menu"
+                                                data-contrato-id="${contrato.id}"
+                                                title="Documentos y anexos"
+                                                aria-label="Documentos y anexos"
+                                                aria-expanded="false"
+                                            >
+                                                <img
+                                                    src="/img/icons/anexo.svg"
+                                                    alt=""
+                                                >
+                                            </button>
+                            
+                                            <div class="cubika-more-menu" hidden>
+                            
                                                 <button
                                                     type="button"
-                                                    class="cubika-action"
-                                                    data-action="anexo-menu"
+                                                    class="cubika-more-item"
+                                                    data-action="anexo"
                                                     data-contrato-id="${contrato.id}"
-                                                    title="Documentos y anexos"
-                                                    aria-label="Documentos y anexos"
-                                                    aria-expanded="false"
                                                 >
-                                                    <img
-                                                        src="/img/icons/anexo.svg"
-                                                        alt=""
-                                                    >
+                                                    Añadir Anexo
                                                 </button>
-
-                                                <div class="cubika-more-menu" hidden>
-
-                                                    ${
-                                                        determinarEstadoContrato(contrato) !== "FINIQUITADO"
-                                                            ? `
-                                                                <button
-                                                                    type="button"
-                                                                    class="cubika-more-item"
-                                                                    data-action="anexo"
-                                                                    data-contrato-id="${contrato.id}"
-                                                                >
-                                                                    Añadir Anexo
-                                                                </button>
-
-                                                                <div class="cubika-more-divider"></div>
-                                                            `
-                                                            : ""
-                                                    }
-
-                                                    <button
-                                                        type="button"
-                                                        class="cubika-more-item"
-                                                        data-action="complemento"
-                                                        data-contrato-id="${contrato.id}"
-                                                    >
-                                                        Añadir Complemento
-                                                    </button>
-
-                                                    <div class="cubika-more-divider"></div>
-
-                                                    <button
-                                                        type="button"
-                                                        class="cubika-more-item"
-                                                        data-action="certificado"
-                                                        data-contrato-id="${contrato.id}"
-                                                    >
-                                                        Generar Certificado
-                                                    </button>
-
-                                                </div>
-
+                            
+                                                <div class="cubika-more-divider"></div>
+                            
+                                                <button
+                                                    type="button"
+                                                    class="cubika-more-item"
+                                                    data-action="complemento"
+                                                    data-contrato-id="${contrato.id}"
+                                                >
+                                                    Añadir Complemento
+                                                </button>
+                            
+                                                <div class="cubika-more-divider"></div>
+                            
+                                                <button
+                                                    type="button"
+                                                    class="cubika-more-item"
+                                                    data-action="certificado"
+                                                    data-contrato-id="${contrato.id}"
+                                                >
+                                                    Generar Certificado
+                                                </button>
+                            
+                                            </div>
+                            
+                                        </div>
+                                    `
+                                    : ""
+                            }
                                             </div>
 
 
@@ -1048,34 +1069,50 @@ contratosTodos
 
                                                 <div class="cubika-more-menu" hidden>
 
-                                                    ${
-                                                        determinarEstadoContrato(contrato) !== "FINIQUITADO"
-                                                            ? `
-                                                                <button
-                                                                    type="button"
-                                                                    class="cubika-more-item"
-                                                                    data-action="finiquito"
-                                                                    data-contrato-id="${contrato.id}"
-                                                                >
-                                                                    Generar Finiquito
-                                                                </button>
-
-                                                                <div class="cubika-more-divider"></div>
-                                                            `
-                                                            : ""
-                                                    }
-
-                                                    <button
-                                                        type="button"
-                                                        class="cubika-more-item"
-                                                        data-action="contrato-firmado"
-                                                        data-contrato-id="${contrato.id}"
-                                                    >
-                                                        Ver Contrato Firmado
-                                                    </button>
-
-                                                </div>
-
+                                                ${
+                                                    !estaFiniquitado
+                                                        ? `
+                                                            <button
+                                                                type="button"
+                                                                class="cubika-more-item"
+                                                                data-action="finiquito"
+                                                                data-contrato-id="${contrato.id}"
+                                                            >
+                                                                Generar Finiquito
+                                                            </button>
+                                            
+                                                            <div class="cubika-more-divider"></div>
+                                                        `
+                                                        : ""
+                                                }
+                                            
+                                                <button
+                                                    type="button"
+                                                    class="cubika-more-item"
+                                                    data-action="contrato-firmado"
+                                                    data-contrato-id="${contrato.id}"
+                                                >
+                                                    Ver Contrato Firmado
+                                                </button>
+                                            
+                                                ${
+                                                    estaFiniquitado
+                                                        ? `
+                                                            <div class="cubika-more-divider"></div>
+                                            
+                                                            <button
+                                                                type="button"
+                                                                class="cubika-more-item"
+                                                                data-action="finiquito-firmado"
+                                                                data-contrato-id="${contrato.id}"
+                                                            >
+                                                                Ver Finiquito Firmado
+                                                            </button>
+                                                        `
+                                                        : ""
+                                                }
+                                            
+                                            </div>
                                             </div>
                                             
                                         </div>
@@ -1727,6 +1764,223 @@ btnDescargar.addEventListener("click", async () => {
 }
 
 
+async function abrirModalFiniquitoFirmado(contratoId) {
+
+    const contrato = contratosVisibles.find(
+        item => String(item.id) === String(contratoId)
+    );
+
+    if (!contrato) {
+        alert("No se encontró el contrato seleccionado.");
+        return;
+    }
+
+    const finiquito = contrato.finiquito;
+
+    if (!finiquito?.pdf_url) {
+        alert("No se encontró el PDF del finiquito registrado.");
+        return;
+    }
+
+    document.getElementById("modalFiniquitoFirmado")?.remove();
+
+    const modal = document.createElement("div");
+
+    modal.id = "modalFiniquitoFirmado";
+    modal.className = "cubika-modal-overlay";
+
+    modal.innerHTML = `
+        <div
+            class="cubika-modal contrato-firmado-modal"
+            role="dialog"
+            aria-modal="true"
+            aria-labelledby="tituloFiniquitoFirmado"
+        >
+
+            <div class="cubika-modal-header">
+
+                <div>
+                    <h2 id="tituloFiniquitoFirmado">
+                        Finiquito firmado
+                    </h2>
+
+                    <span class="contrato-detalle-numero">
+                        N.º ${finiquito.numero_contrato ?? ""}
+                    </span>
+                </div>
+
+                <button
+                    type="button"
+                    class="cubika-modal-close"
+                    data-cerrar-finiquito
+                    aria-label="Cerrar"
+                >
+                    ×
+                </button>
+
+            </div>
+
+            <div class="contrato-firmado-contenido">
+
+                <iframe
+                    class="contrato-firmado-visor"
+                    data-visor-finiquito
+                    title="Visualizador del finiquito firmado"
+                ></iframe>
+
+            </div>
+
+            <div
+                class="contrato-firmado-estado"
+                data-estado-finiquito
+                aria-live="polite"
+            ></div>
+
+            <div class="cubika-modal-footer contrato-firmado-footer">
+
+                <button
+                    type="button"
+                    class="btn-detalle-historial"
+                    data-descargar-finiquito
+                >
+                    Descargar PDF
+                </button>
+
+                <button
+                    type="button"
+                    class="btn-detalle-cerrar"
+                    data-cerrar-finiquito
+                >
+                    Cerrar
+                </button>
+
+            </div>
+
+        </div>
+    `;
+
+    document.body.appendChild(modal);
+
+    const visor = modal.querySelector("[data-visor-finiquito]");
+    const estado = modal.querySelector("[data-estado-finiquito]");
+    const btnDescargar = modal.querySelector("[data-descargar-finiquito]");
+
+    let urlFirmadaActual = null;
+
+    function mostrarEstado(mensaje, error = false) {
+        estado.textContent = mensaje;
+        estado.classList.toggle("error", error);
+    }
+
+    // Recuperar el PDF almacenado.
+    try {
+
+        urlFirmadaActual = await storageService.createSignedUrl(
+            finiquito.pdf_url
+        );
+
+        visor.src = urlFirmadaActual;
+
+    } catch (error) {
+
+        console.error(
+            "Error al recuperar el finiquito firmado:",
+            error
+        );
+
+        mostrarEstado(
+            "No fue posible visualizar el finiquito firmado.",
+            true
+        );
+
+    }
+
+    // Descargar el PDF existente.
+    btnDescargar.addEventListener("click", async () => {
+
+        btnDescargar.disabled = true;
+
+        try {
+
+            const url = await storageService.createSignedUrl(
+                finiquito.pdf_url
+            );
+
+            const response = await fetch(url);
+
+            if (!response.ok) {
+                throw new Error("No fue posible recuperar el PDF.");
+            }
+
+            const blob = await response.blob();
+
+            if (!blob.size) {
+                throw new Error("El PDF está vacío.");
+            }
+
+            const urlTemporal = URL.createObjectURL(blob);
+
+            const enlace = document.createElement("a");
+
+            enlace.href = urlTemporal;
+
+            enlace.download =
+                `finiquito-${finiquito.numero_contrato ?? finiquito.id}.pdf`;
+
+            document.body.appendChild(enlace);
+
+            enlace.click();
+
+            enlace.remove();
+
+            setTimeout(() => {
+                URL.revokeObjectURL(urlTemporal);
+            }, 1000);
+
+        } catch (error) {
+
+            console.error(
+                "Error al descargar el finiquito firmado:",
+                error
+            );
+
+            mostrarEstado(
+                "No fue posible descargar el finiquito firmado.",
+                true
+            );
+
+        } finally {
+
+            btnDescargar.disabled = false;
+
+        }
+
+    });
+
+    // Cerrar modal.
+    const cerrar = () => {
+
+        visor.removeAttribute("src");
+
+        urlFirmadaActual = null;
+
+        modal.remove();
+
+    };
+
+    modal.querySelectorAll("[data-cerrar-finiquito]").forEach(boton => {
+        boton.addEventListener("click", cerrar);
+    });
+
+    modal.addEventListener("click", event => {
+        if (event.target === modal) {
+            cerrar();
+        }
+    });
+
+}
+
+
 
 
 function configurarAccionesContratos() {
@@ -1975,6 +2229,31 @@ function configurarAccionesContratos() {
                 }
             
                 abrirModalContratoFirmado(contratoId);
+            
+                return;
+            }
+
+
+            if (accion === "finiquito-firmado") {
+            
+                const menu = boton.closest(".cubika-more-menu");
+            
+                if (menu) {
+            
+                    menu.hidden = true;
+            
+                    menu._cubikaBoton?.setAttribute(
+                        "aria-expanded",
+                        "false"
+                    );
+            
+                    if (menu._cubikaWrapper) {
+                        menu._cubikaWrapper.appendChild(menu);
+                    }
+            
+                }
+            
+                abrirModalFiniquitoFirmado(contratoId);
             
                 return;
             }
