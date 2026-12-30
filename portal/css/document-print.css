@@ -10,59 +10,217 @@ body {
     background: white;
 }
 
+/* =========================================================
+   BASE DEL DOCUMENTO
+   ========================================================= */
 
 .document-print {
     width: 100%;
     box-sizing: border-box;
-
     font-family: Inter, Arial, sans-serif;
-    font-size: 12px;
+    font-size: 14px;
     line-height: 1.5;
-
     color: #111827;
-
-    margin-top: 0;
-    pading-top: 0;
-
+    margin: 0;
+    padding: 0;
     white-space: normal;
     word-wrap: break-word;
     overflow-wrap: break-word;
-    margin: 0;
+}
+
+/* El finiquito conserva el tamaño que tenía en el generador. */
+.document-print.document-print--finiquito {
+    font-size: 12px;
+}
+
+/* =========================================================
+   ENCABEZADO DOCUMENTAL
+   ========================================================= */
+
+.document-print .contrato-encabezado {
+    display: table;
+    width: 100%;
+    table-layout: fixed;
+    margin: 0 !important;
+    padding: 0 !important;
+    page-break-inside: avoid;
+    break-inside: avoid;
+    line-height: 1;
+    white-space: normal;
+}
+
+.document-print .contrato-logo,
+.document-print .contrato-titulos {
+    display: table-cell;
+    vertical-align: middle;
+    padding: 0 !important;
+    margin: 0 !important;
+}
+
+.document-print .contrato-logo img {
+    display: block;
+    max-width: 240px;
+    max-height: 120px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+    object-position: left center;
+    margin: 0 !important;
+}
+
+.document-print .contrato-titulos {
+    width: 55%;
+    text-align: right;
+    line-height: 1.5;
+    white-space: normal;
+    margin: 0 !important;
+}
+
+.document-print .contrato-titulo {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 14px;
+    font-weight: 700;
+    line-height: 1.75;
+}
+
+.document-print .contrato-empresa {
+    margin: 0 !important;
+    padding: 0 !important;
+    font-size: 10px;
+    font-weight: 600;
+    line-height: 1.2;
+    color: #D1D5DB;
+}
+
+.document-print .contrato-separador {
+    display: block;
+    width: 100%;
+    height: 0;
+    box-sizing: border-box;
+    border: 0;
+    border-top: 1px solid #D1D5DB;
+    margin: 8px 0 0 auto;
     padding: 0;
 }
 
+/* =========================================================
+   CUERPO DEL DOCUMENTO
+   ========================================================= */
+
 .document-print .contrato-cuerpo {
-    text-align: justify;
-    text-justify: inter-word;
+    margin: 0 !important;
+    padding: 0 !important;
+    text-indent: 0 !important;
+    text-align: left !important;
+    white-space: pre-wrap;
 }
 
+.document-print .contrato-cuerpo * {
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+    text-indent: 0 !important;
+}
 
+.document-print .contrato-cuerpo > p:first-child {
+    text-indent: 0 !important;
+    margin-left: 0 !important;
+    padding-left: 0 !important;
+}
 
-.document-print strong {
+.document-print .contrato-cuerpo p {
+    margin-top: 0;
+    margin-bottom: 0;
+    padding-top: 0;
+    padding-bottom: 0;
+}
+
+.document-print strong,
+.document-print b {
     font-weight: 700;
 }
 
-.document-print p {
-    margin: 0;
-    padding: 0;
+/* =========================================================
+   FIRMAS
+   ========================================================= */
+
+.document-print .firmas-contenedor {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    align-items: flex-start;
+    gap: 5px;
+    width: 100%;
+    margin-top: 3px;
+    margin-bottom: 0;
+    padding-bottom: 0;
 }
 
-.document-print .page-break {
-    page-break-before: always;
+.document-print .firma-bloque {
+    flex: 1 1 0;
+    min-width: 0;
+    text-align: center;
+    white-space: normal;
+    overflow-wrap: anywhere;
+    margin-bottom: 0;
 }
+
+.document-print .firma-espacio {
+    position: relative;
+    height: 102px;
+    box-sizing: border-box;
+    border-bottom: 1px solid #9CA3AF;
+    margin: 0 5px 5px;
+}
+
+.document-print .firma-imagen-empleador {
+    position: absolute;
+    bottom: 2px;
+    left: 50%;
+    transform: translateX(-50%);
+    display: block;
+    max-width: 100%;
+    max-height: 100px;
+    width: auto;
+    height: auto;
+    object-fit: contain;
+}
+
+.document-print .firma-nombre {
+    font-weight: 700;
+    line-height: 1.2;
+    overflow-wrap: anywhere;
+}
+
+.document-print .firma-rut {
+    margin-top: 3px;
+    font-size: 10px;
+    line-height: 1.1;
+}
+
+.document-print .firma-cargo {
+    margin-top: 3px;
+    margin-bottom: 0;
+    font-size: 10px;
+}
+
+/* =========================================================
+   IMPRESIÓN
+   ========================================================= */
 
 @media print {
-
     html,
     body {
         background: white;
     }
 
     .document-print {
-        font-family: Inter, Arial, sans-serif;
-        font-size: 12px;
-        line-height: 1.5;
-        margin-top: 0;
-        padding-top: 0;
+        margin: 0;
+        padding: 0;
+    }
+
+    .document-print .page-break {
+        page-break-before: always;
+        break-before: page;
     }
 }
