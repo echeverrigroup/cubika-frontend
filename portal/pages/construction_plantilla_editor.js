@@ -1281,6 +1281,18 @@ function cargarEstilosDocumentalesCompartidos() {
  *
  * Los separadores son externos al contenido editable.
  */
+
+/**
+ * Calcula y dibuja las referencias visuales de salto
+ * según las dimensiones reales de una hoja A4.
+ *
+ * La hoja mide 210 × 297 mm.
+ * Los márgenes de impresión son:
+ * - Superior: 10 mm
+ * - Inferior: 6 mm
+ *
+ * Las guías son visuales y no forman parte del contenido.
+ */
 function actualizarGuiasPaginacion(editor) {
 
     const pagina = editor.closest(".editor-documento-pagina");
@@ -1295,16 +1307,22 @@ function actualizarGuiasPaginacion(editor) {
 
     if (!anchoPagina) return;
 
-    // La hoja tiene un ancho de 210 mm y un alto de 297 mm.
+    // Conversión de milímetros a píxeles según el ancho A4.
     const pixelesPorMm = anchoPagina / 210;
-    const altoPagina = 297 * pixelesPorMm;
 
+    const altoPaginaMm = 297;
+    const margenSuperiorMm = 10;
+    const margenInferiorMm = 6;
+
+    const altoPagina = altoPaginaMm * pixelesPorMm;
+
+    // Altura total ocupada por el contenido.
     const altoContenido = Math.max(
         pagina.scrollHeight,
         editor.offsetTop + editor.scrollHeight
     );
 
-    // Cuántas páginas adicionales necesita representar.
+    // Número de saltos de página que deben representarse.
     const cantidadSeparadores = Math.floor(
         (altoContenido - 1) / altoPagina
     );
@@ -1317,9 +1335,20 @@ function actualizarGuiasPaginacion(editor) {
 
         separador.className = "editor-paginacion-separador";
 
-        separador.style.top = `${i * altoPagina}px`;
+        // La franja comienza antes del límite de la página,
+        // respetando el margen inferior de impresión.
+        const posicion = (
+            i * altoPaginaMm - margenInferiorMm
+        ) * pixelesPorMm;
 
-        separador.style.height = `${20 * pixelesPorMm}px`;
+        // Representa el margen inferior y superior
+        // alrededor del salto de página.
+        const altoFranja = (
+            margenInferiorMm + margenSuperiorMm
+        ) * pixelesPorMm;
+
+        separador.style.top = `${posicion}px`;
+        separador.style.height = `${altoFranja}px`;
 
         capa.appendChild(separador);
     }
