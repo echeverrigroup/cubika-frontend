@@ -272,6 +272,11 @@ async function cargarPlantillas() {
                 const estadoActivo =
                     plantilla.estado === "Activo";
 
+                const formatoDocx =
+                    String(plantilla.formato_contenido ?? "HTML")
+                        .trim()
+                        .toUpperCase() === "DOCX";
+
                 html += `
 
                     <tr>
@@ -298,16 +303,9 @@ async function cargarPlantillas() {
                         
                             
                             <td>
-                                ${
-                                    String(plantilla.formato_contenido ?? "HTML")
-                                        .trim()
-                                        .toUpperCase() === "DOCX"
-                                            ? "DOCX"
-                                            : "PDF"
-                                }
-
-                                
+                                ${formatoDocx ? "DOCX" : "PDF"}
                             </td>
+                            
 
                         <td>
 
@@ -334,6 +332,20 @@ async function cargarPlantillas() {
                                 Editar
 
                             </button>
+
+                            ${
+                            formatoDocx
+                                ? `
+                                    <button
+                                        type="button"
+                                        class="btn-primary btn-descargar-docx"
+                                        data-id="${plantilla.id}"
+                                    >
+                                        Descargar
+                                    </button>
+                                `
+                                : ""
+                        }
 
                             <button
                                 type="button"
@@ -387,6 +399,22 @@ async function cargarPlantillas() {
 
                 });
 
+            });
+
+
+        // Eventos para descargar plantillas DOCX.
+        table
+            .querySelectorAll(".btn-descargar-docx")
+            .forEach(btn => {
+        
+                btn.addEventListener("click", async () => {
+        
+                    await descargarPlantillaDocx(
+                        btn.dataset.id
+                    );
+        
+                });
+        
             });
 
 
@@ -489,6 +517,85 @@ async function cambiarEstadoPlantilla(id) {
         console.error(
             "Error al consultar la plantilla:",
             error
+        );
+
+    }
+
+}
+
+
+async function descargarPlantillaDocx(id) {
+
+    try {
+
+        // Recuperar los datos de la plantilla.
+        const plantilla =
+            await plantillasDocumentoService.getById(id);
+
+        if (!plantilla) {
+            throw new Error(
+                "No se encontró la plantilla solicitada."
+            );
+        }
+
+        if (
+            String(plantilla.formato_contenido ?? "")
+                .trim()
+                .toUpperCase() !== "DOCX"
+        ) {
+            throw new Error(
+                "Esta plantilla no corresponde a un archivo DOCX."
+            );
+        }
+
+        if (!plantilla.archivo_docx_path) {
+            throw new Error(
+                "La plantilla no tiene un archivo DOCX asociado."
+            );
+        }
+
+        // Descargar el archivo original desde Storage.
+        const archivo =
+            await plantillasDocumentoService.descargarArchivoDocx(
+                plantilla.archivo_docx_path
+            );
+
+        // Crear URL temporal para la descarga.
+        const url = URL.createObjectURL(archivo);
+
+        // Preparar nombre del archivo.
+        const nombreArchivo =
+            String(plantilla.nombre || "Plantilla")
+                .trim()
+                .replace(/[\\/:*?"<>|]/g, "_");
+
+        // Ejecutar descarga.
+        const enlace = document.createElement("a");
+
+        enlace.href = url;
+        enlace.download = `${nombreArchivo}.docx`;
+
+        document.body.appendChild(enlace);
+
+        enlace.click();
+
+        enlace.remove();
+
+        // Liberar URL temporal.
+        setTimeout(() => {
+            URL.revokeObjectURL(url);
+        }, 1000);
+
+    } catch (error) {
+
+        console.error(
+            "Error al descargar la plantilla DOCX:",
+            error
+        );
+
+        alert(
+            error.message ||
+            "No fue posible descargar la plantilla."
         );
 
     }
