@@ -405,6 +405,8 @@ export function renderConstructionContratos() {
 
         </div> <!-- Cierre de vistaContratos -->
 
+        
+
     <div id="vistaHistorial" class="contratos-card" hidden>
            
         
