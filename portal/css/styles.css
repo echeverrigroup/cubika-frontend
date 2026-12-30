@@ -537,6 +537,7 @@ body {
 
     border-top:1px solid #E5E7EB;
     text-align:left;
+    max-height: 60px;
 }
 
 
