@@ -1551,7 +1551,13 @@ EDITOR DOCUMENTAL
     text-align: center;
     vertical-align: middle;
     background: #ffffff;
+   
 }
+
+#contratosTable .contratos-table-scroll {
+     margin-left: 0;
+}
+
 
 /* Franja horizontalmente centrada, ocupando el 85 % */
 #contratosTable .contratos-table-scroll .estado-cell::before {
@@ -3613,7 +3619,7 @@ EDITOR DOCUMENTAL
 .contratos-table-actions {
     display: flex;
     justify-content: flex-end;
-    margin: 14px 0;
+    margin: 14px 0 ;
 }
 
 .btn-exportar-excel {
