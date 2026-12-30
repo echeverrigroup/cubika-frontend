@@ -6736,3 +6736,52 @@ align-self: flex-start;
         padding: 8px;
     }
 }
+
+
+
+/* =========================================================
+   GUÍAS VISUALES DE PAGINACIÓN
+   Exclusivas del editor de plantillas.
+   ========================================================= */
+
+.document-print.editor-documento-pagina {
+    position: relative;
+}
+
+/* Capa independiente del contenido editable. */
+.editor-paginacion-guias {
+    position: absolute;
+    inset: 0;
+    width: 100%;
+    height: 100%;
+    overflow: visible;
+    pointer-events: none;
+    z-index: 0;
+}
+
+/* El contenido y encabezado permanecen sobre las guías. */
+.editor-documento-pagina .contrato-encabezado,
+.editor-documento-pagina #contenido {
+    position: relative;
+    z-index: 1;
+}
+
+/*
+ * Cada separador ocupa una referencia visual de 20 mm:
+ * 8 mm de franja y 12 mm de espacio posterior.
+ */
+.editor-paginacion-separador {
+    position: absolute;
+    left: 0;
+    width: 100%;
+    pointer-events: none;
+
+    background: linear-gradient(
+        to bottom,
+        #e2e8f0 0mm,
+        #cbd5e1 1mm,
+        #e2e8f0 8mm,
+        transparent 8mm,
+        transparent 20mm
+    );
+}
