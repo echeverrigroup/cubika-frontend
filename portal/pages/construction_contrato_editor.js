@@ -41,7 +41,8 @@ import {
     construirVariables,
     reemplazarVariables,
     validarPlantilla,
-    obtenerVariablesPlantilla
+    obtenerVariablesPlantilla,
+    formatearFechaTexto
 
 }
 from "../modules/construccion/documentEngine.js";
@@ -3904,8 +3905,47 @@ async function mostrarModalSeleccionDocumentos(
                 </div>
 
 
+                <div
+                    style="
+                        margin-bottom:18px;
+                        padding:14px;
+                        border:1px solid #e5e7eb;
+                        border-radius:8px;
+                        background:#f9fafb;
+                    "
+                >
+                    <label
+                        for="fecha-inicio-complementos"
+                        style="
+                            display:block;
+                            font-weight:600;
+                            margin-bottom:7px;
+                        "
+                    >
+                        Fecha de inicio para documentos complementarios
+                    </label>
+                
+                    <input
+                        id="fecha-inicio-complementos"
+                        type="date"
+                        class="cubika-input"
+                        value="${contratoGenerado.fecha_inicio ?? ""}"
+                        style="width:100%;"
+                    >
+                
+                    <div
+                        style="
+                            font-size:12px;
+                            color:#6b7280;
+                            margin-top:6px;
+                        "
+                    >
+                        Esta fecha se utilizará en los documentos complementarios.
+                        No modifica la fecha de inicio del contrato.
+                    </div>
+                </div>
+                
                 <div>
-
                     <div
                         style="
                             font-weight:600;
@@ -3914,9 +3954,8 @@ async function mostrarModalSeleccionDocumentos(
                     >
                         Documentos complementarios
                     </div>
-
+                
                     ${complementosHtml}
-
                 </div>
 
             </div>
@@ -3937,6 +3976,30 @@ async function mostrarModalSeleccionDocumentos(
                 ).map(
                     checkbox => checkbox.value
                 );
+
+            // Fecha independiente para los documentos complementarios.
+            const fechaInicioComplementos =
+                document.getElementById(
+                    "fecha-inicio-complementos"
+                )?.value || contratoGenerado.fecha_inicio;
+            
+            // Crear una copia de las variables documentales.
+            // No modificar las variables originales del contrato.
+            const variablesComplementarias = {
+                ...(contratoGenerado.variables || {})
+            };
+            
+            variablesComplementarias.FECHA_INICIO =
+                fechaInicioComplementos;
+            
+            variablesComplementarias.FECHA_INICIO_TEXTO =
+                formatearFechaTexto(fechaInicioComplementos);
+            
+            // Crear un contexto independiente para los complementos.
+            const contratoComplementos = {
+                ...contratoGenerado,
+                variables: variablesComplementarias
+            };
         
             try {
         
@@ -4025,9 +4088,10 @@ async function mostrarModalSeleccionDocumentos(
                         const docxGenerado =
                             await generarDocxComplementario(
                                 complemento,
-                                contratoGenerado.variables || {}
+                                variablesComplementarias
                             );
-                
+
+                        
                         documentosComplementarios.push({
                             plantillaId: complemento.id,
                             nombre: complemento.nombre,
@@ -4044,8 +4108,9 @@ async function mostrarModalSeleccionDocumentos(
                         const documentoComplementario =
                             await construirDocumentoComplementario(
                                 complemento,
-                                contratoGenerado
+                                contratoComplementos
                             );
+                        
                 
                         const htmlComplementario =
                             await construirDocumentoHtml(
