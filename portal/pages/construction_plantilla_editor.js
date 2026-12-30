@@ -645,6 +645,13 @@ export async function renderConstructionPlantillaEditor(id = null) {
                     </div>
                 </div>
                 <div class="contrato-separador" aria-hidden="true"></div>
+
+                <!-- Guías visuales de paginación: no forman parte del contenido guardado -->
+                <div
+                    class="editor-paginacion-guias"
+                    aria-hidden="true">
+                </div>
+
                 <div
                     id="contenido"
                     class="editor-documento-hoja contrato-cuerpo"
@@ -1268,6 +1275,113 @@ function cargarEstilosDocumentalesCompartidos() {
 }
 
 
+/**
+ * Calcula y dibuja separadores visuales cada vez que
+ * el contenido supera la altura de una página A4.
+ *
+ * Los separadores son externos al contenido editable.
+ */
+function actualizarGuiasPaginacion(editor) {
+
+    const pagina = editor.closest(".editor-documento-pagina");
+
+    const capa = pagina?.querySelector(
+        ".editor-paginacion-guias"
+    );
+
+    if (!pagina || !capa) return;
+
+    const anchoPagina = pagina.getBoundingClientRect().width;
+
+    if (!anchoPagina) return;
+
+    // La hoja tiene un ancho de 210 mm y un alto de 297 mm.
+    const pixelesPorMm = anchoPagina / 210;
+    const altoPagina = 297 * pixelesPorMm;
+
+    const altoContenido = Math.max(
+        pagina.scrollHeight,
+        editor.offsetTop + editor.scrollHeight
+    );
+
+    // Cuántas páginas adicionales necesita representar.
+    const cantidadSeparadores = Math.floor(
+        (altoContenido - 1) / altoPagina
+    );
+
+    capa.replaceChildren();
+
+    for (let i = 1; i <= cantidadSeparadores; i++) {
+
+        const separador = document.createElement("div");
+
+        separador.className = "editor-paginacion-separador";
+
+        separador.style.top = `${i * altoPagina}px`;
+
+        separador.style.height = `${20 * pixelesPorMm}px`;
+
+        capa.appendChild(separador);
+    }
+}
+
+
+/**
+ * Inicializa la actualización automática de las guías.
+ */
+function inicializarGuiasPaginacion(editor) {
+
+    let framePendiente = null;
+
+    const programarActualizacion = () => {
+
+        if (framePendiente !== null) {
+            cancelAnimationFrame(framePendiente);
+        }
+
+        framePendiente = requestAnimationFrame(() => {
+
+            framePendiente = null;
+
+            actualizarGuiasPaginacion(editor);
+
+        });
+    };
+
+    // Permite actualizar las guías desde otras funciones del editor.
+    editor.__actualizarGuiasPaginacion = programarActualizacion;
+
+    // Escritura, borrado, pegado, deshacer, etc.
+    editor.addEventListener(
+        "input",
+        programarActualizacion
+    );
+
+    // Cambios de dimensiones del contenido o de la hoja.
+    if (typeof ResizeObserver !== "undefined") {
+
+        const observador = new ResizeObserver(
+            programarActualizacion
+        );
+
+        observador.observe(editor);
+
+        const pagina = editor.closest(
+            ".editor-documento-pagina"
+        );
+
+        if (pagina) {
+            observador.observe(pagina);
+        }
+
+        editor.__observadorGuiasPaginacion = observador;
+    }
+
+    // Primera actualización.
+    programarActualizacion();
+}
+
+
 function inicializarEditorDocumento(contenidoInicial = "") {
 
     cargarEstilosDocumentalesCompartidos();
@@ -1298,6 +1412,8 @@ function inicializarEditorDocumento(contenidoInicial = "") {
         }
     });
 
+    inicializarGuiasPaginacion(editor);
+
     document
         .querySelectorAll(".editor-formato-btn[data-command]")
         .forEach(boton => {
@@ -1309,6 +1425,9 @@ function inicializarEditorDocumento(contenidoInicial = "") {
             boton.addEventListener("click", () => {
                 editor.focus();
                 document.execCommand(boton.dataset.command, false, null);
+
+                editor.__actualizarGuiasPaginacion?.();
+                
             });
         });
 }
@@ -1346,6 +1465,8 @@ function insertarVariable(variable) {
 
     seleccion.removeAllRanges();
     seleccion.addRange(rango);
+
+    editor.__actualizarGuiasPaginacion?.();
 }
 
 
