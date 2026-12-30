@@ -1127,7 +1127,7 @@ function inicializarControlBibliotecaVariables() {
             ".editor-biblioteca-toggle-text"
         );
 
-        if (icono) icono.textContent = bibliotecaOculta ? "<" : ">";
+        if (icono) icono.textContent = bibliotecaOculta ? ">" : "<";
         if (texto) texto.textContent = bibliotecaOculta
             ? "Mostrar variables"
             : "Ocultar variables";
