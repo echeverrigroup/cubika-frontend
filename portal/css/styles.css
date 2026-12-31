@@ -1537,7 +1537,10 @@ EDITOR DOCUMENTAL
     color:#475569;
     font-size:15px;
     color: #DC2626;
-    font-weight: 1100;
+    font-weight: 900;
+
+    -webkit-text-stroke: 1px #E53935;
+    
 }
 
 
