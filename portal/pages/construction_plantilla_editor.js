@@ -646,12 +646,6 @@ export async function renderConstructionPlantillaEditor(id = null) {
                 </div>
                 <div class="contrato-separador" aria-hidden="true"></div>
 
-                <!-- Guías visuales de paginación: no forman parte del contenido guardado -->
-                <div
-                    class="editor-paginacion-guias"
-                    aria-hidden="true">
-                </div>
-
                 <div
                     id="contenido"
                     class="editor-documento-hoja contrato-cuerpo"
